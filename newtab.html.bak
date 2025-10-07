@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neo Tab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --accent-color: #4CAF50;
+      --font-family: Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      font-family: var(--font-family);
+      background-color: #000;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      overflow: hidden;
+    }
+    body[data-accent="blue"] { --accent-color: #2196F3; }
+    body[data-accent="green"] { --accent-color: #4CAF50; }
+    body[data-accent="purple"] { --accent-color: #9C27B0; }
+    body[data-accent="red"] { --accent-color: #F44336; }
+    body[data-accent="orange"] { --accent-color: #FF9800; }
+    body[data-accent="pink"] { --accent-color: #E91E63; }
+    body[data-accent="teal"] { --accent-color: #009688; }
+
+    body[data-font="system"] { --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body[data-font="arial"] { --font-family: Arial, sans-serif; }
+    body[data-font="helvetica"] { --font-family: Helvetica, Arial, sans-serif; }
+    body[data-font="georgia"] { --font-family: Georgia, serif; }
+    body[data-font="times"] { --font-family: "Times New Roman", Times, serif; }
+    body[data-font="courier"] { --font-family: "Courier New", Courier, monospace; }
+    body[data-font="verdana"] { --font-family: Verdana, Geneva, sans-serif; }
+    body[data-font="comic"] { --font-family: "Comic Sans MS", cursive, sans-serif; }
+    body[data-font="roboto"] { --font-family: Roboto, sans-serif; }
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .add-widget-btn, .settings-btn, .quick-note-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 20px;
+      transition: background 0.3s;
+      backdrop-filter: blur(10px);
+    }
+    .add-widget-btn:hover, .settings-btn:hover, .quick-note-btn:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    .quick-note-btn {
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .widgets-container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      padding: 80px 20px 20px;
+      overflow-y: auto;
+    }
+    .widget {
+      position: absolute;
+      background: rgba(255,255,255,0.95);
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      min-width: 250px;
+      min-height: 200px;
+      backdrop-filter: blur(10px);
+      resize: both;
+      display: flex;
+      flex-direction: column;
+    }
+    .widget > * {
+      flex-shrink: 0;
+    }
+    .widget .widget-content {
+      flex: 1;
+      min-height: 0;
+    }
+    .widget-resizer {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 20px;
+      height: 20px;
+      cursor: nwse-resize;
+      background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.2) 50%);
+      border-radius: 0 0 10px 0;
+    }
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: rgba(0,0,0,0.05);
+      border-radius: 10px 10px 0 0;
+      cursor: move;
+      user-select: none;
+      position: relative;
+      z-index: 1;
+    }
+    .widget-title {
+      font-weight: bold;
+      color: #333;
+      flex: 1;
+    }
+    .widget[data-hide-title="true"] .widget-title {
+      visibility: hidden;
+      width: 0;
+      overflow: hidden;
+    }
+    .widget[data-hide-title="true"] .widget-header {
+      justify-content: flex-end;
+    }
+    .widget[data-hide-frame="true"] {
+      background: transparent;
+      box-shadow: none;
+    }
+    .widget[data-hide-frame="true"] .widget-header {
+      background: rgba(0,0,0,0.03);
+      padding: 5px;
+      backdrop-filter: blur(5px);
+    }
+    .widget[data-hide-frame="true"]:hover .widget-header {
+      background: rgba(0,0,0,0.08);
+    }
+    .widget[data-hide-frame="true"] .widget-content {
+      background: transparent;
+      padding: 0;
+    }
+    .widget[data-hide-frame="true"] .widget-resizer {
+      display: none;
+    }
+    .widget-header-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      position: relative;
+    }
+    .widget-menu-btn,
+    .widget-close {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0;
+      width: 20px;
+      height: 20px;
+    }
+    .widget-menu-btn {
+      position: relative;
+    }
+    .widget-menu-btn:hover,
+    .widget-close:hover {
+      color: #333;
+    }
+    .widget-close:hover {
+      color: #f44336;
+    }
+    .widget-dropdown {
+      position: absolute;
+      top: 30px;
+      right: 0;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      min-width: 180px;
+      max-height: 400px;
+      overflow-y: auto;
+      z-index: 10000;
+      display: none;
+    }
+    .widget-dropdown.active {
+      display: block;
+    }
+    .dropdown-item {
+      padding: 10px 15px;
+      cursor: pointer;
+      transition: background 0.2s;
+      font-size: 14px;
+    }
+    .dropdown-item:hover {
+      background: #f5f5f5;
+    }
+    .dropdown-divider {
+      height: 1px;
+      background: #e0e0e0;
+      margin: 5px 0;
+    }
+    .dropdown-colors {
+      padding: 10px 15px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .dropdown-color-option {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .dropdown-color-option:hover {
+      transform: scale(1.1);
+    }
+    .dropdown-color-option.active {
+      border-color: #333;
+      transform: scale(1.1);
+    }
+    .widget-content {
+      padding: 15px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      border-radius: 0 0 10px 10px;
+    }
+    .widget[data-note-color] .widget-content {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .widget-content textarea {
+      width: 100%;
+      min-height: 150px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+      resize: vertical;
+    }
+    .widget[data-note-color] .widget-content textarea {
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      padding: 15px;
+      resize: none;
+      font-family: var(--font-family);
+    }
+    .dropdown-color-option[data-color="white"] { background: #fff; border: 2px solid #ddd; }
+    .dropdown-color-option[data-color="yellow"] { background: #fff9c4; }
+    .dropdown-color-option[data-color="orange"] { background: #ffe0b2; }
+    .dropdown-color-option[data-color="pink"] { background: #f8bbd0; }
+    .dropdown-color-option[data-color="purple"] { background: #e1bee7; }
+    .dropdown-color-option[data-color="blue"] { background: #bbdefb; }
+    .dropdown-color-option[data-color="green"] { background: #c8e6c9; }
+    .dropdown-color-option[data-color="gray"] { background: #e0e0e0; }
+    .widget[data-note-color="white"] .widget-content { background: #fff; }
+    .widget[data-note-color="yellow"] .widget-content { background: #fff9c4; }
+    .widget[data-note-color="orange"] .widget-content { background: #ffe0b2; }
+    .widget[data-note-color="pink"] .widget-content { background: #f8bbd0; }
+    .widget[data-note-color="purple"] .widget-content { background: #e1bee7; }
+    .widget[data-note-color="blue"] .widget-content { background: #bbdefb; }
+    .widget[data-note-color="green"] .widget-content { background: #c8e6c9; }
+    .widget[data-note-color="gray"] .widget-content { background: #e0e0e0; }
+
+    .widget[data-note-color] .widget-content textarea {
+      background: transparent;
+      border: none;
+      color: #333;
+    }
+    body[data-theme="dark"] .widget[data-note-color] .widget-content textarea {
+      color: #e0e0e0;
+    }
+    body[data-theme="glass"] .widget[data-note-color] .widget-content textarea {
+      color: #333;
+    }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: #f9f9f9;
+      border-radius: 5px;
+    }
+    .todo-item input[type="checkbox"] {
+      cursor: pointer;
+    }
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    .todo-text {
+      flex: 1;
+    }
+    .todo-date {
+      font-size: 12px;
+      color: #666;
+    }
+    .todo-delete {
+      background: none;
+      border: none;
+      color: #f44336;
+      cursor: pointer;
+      padding: 5px;
+    }
+    .bookmark-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .bookmark-item {
+      position: relative;
+      padding-top: 100%;
+      background: #f9f9f9;
+      border-radius: 8px;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .bookmark-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    .bookmark-link {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: #333;
+      padding: 8px;
+    }
+    .bookmark-favicon {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 6px;
+    }
+    .bookmark-name {
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .bookmark-delete {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(255,255,255,0.9);
+      border: none;
+      color: #f44336;
+      cursor: pointer;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 14px;
+      line-height: 1;
+      display: none;
+      z-index: 1;
+    }
+    .bookmark-item:hover .bookmark-delete {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .widget-add-btn {
+      width: 30px;
+      height: 30px;
+      background: var(--accent-color);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      transition: transform 0.2s;
+    }
+    .widget-add-btn:hover {
+      transform: scale(1.1);
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 10px;
+    }
+    .photo-item {
+      position: relative;
+      padding-top: 100%;
+      border-radius: 5px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .photo-item img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-delete {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(255,255,255,0.9);
+      border: none;
+      color: #f44336;
+      cursor: pointer;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      display: none;
+    }
+    .photo-item:hover .photo-delete {
+      display: block;
+    }
+
+    /* Slideshow Mode */
+    .photo-slideshow {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      border-radius: 0 0 10px 10px;
+      overflow: hidden;
+    }
+    .photo-slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .photo-slide.active {
+      opacity: 1;
+      z-index: 1;
+    }
+    .photo-slide img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .slideshow-controls {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+      background: rgba(0,0,0,0.5);
+      padding: 8px 12px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .slideshow-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px 8px;
+      transition: transform 0.2s;
+    }
+    .slideshow-btn:hover {
+      transform: scale(1.2);
+    }
+    .slideshow-indicators {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.5);
+      padding: 6px 12px;
+      border-radius: 15px;
+      color: #fff;
+      font-size: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .slideshow-mode-toggle {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.5);
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 15px;
+      font-size: 12px;
+      backdrop-filter: blur(10px);
+      transition: background 0.2s;
+    }
+    .slideshow-mode-toggle:hover {
+      background: rgba(0,0,0,0.7);
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 500px;
+    }
+    .modal-content h2 {
+      margin-top: 0;
+      color: #333;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #333;
+      font-weight: bold;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+    .form-group select {
+      cursor: pointer;
+      background: white;
+    }
+    .button-group {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-save {
+      background: var(--accent-color);
+      color: #fff;
+    }
+    .btn-cancel {
+      background: #f44336;
+      color: #fff;
+    }
+    /* Theme styles */
+    body[data-theme="light"] .widget {
+      background: rgba(255,255,255,0.95);
+      color: #333;
+    }
+    body[data-theme="light"] .widget-header {
+      background: rgba(0,0,0,0.05);
+    }
+    body[data-theme="light"] .widget-title {
+      color: #333;
+    }
+
+    body[data-theme="dark"] {
+      background-color: #1a1a1a;
+    }
+    body[data-theme="dark"] .widget {
+      background: rgba(30,30,30,0.95);
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .widget-header {
+      background: rgba(0,0,0,0.3);
+    }
+    body[data-theme="dark"] .widget-title {
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .widget-content textarea,
+    body[data-theme="dark"] .todo-input-group input,
+    body[data-theme="dark"] .bookmark-input-group input,
+    body[data-theme="dark"] .photo-input-group input {
+      background: rgba(50,50,50,0.8);
+      color: #e0e0e0;
+      border-color: #555;
+    }
+    body[data-theme="dark"] .widget-dropdown {
+      background: rgba(30,30,30,0.95);
+      border-color: #555;
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .dropdown-item:hover {
+      background: rgba(50,50,50,0.8);
+    }
+    body[data-theme="dark"] .dropdown-color-option.active {
+      border-color: #fff;
+    }
+    body[data-theme="dark"] .widget-dropdown select {
+      background: rgba(50,50,50,0.9);
+      color: #e0e0e0;
+      border-color: #555;
+    }
+    body[data-theme="dark"] .widget-menu-btn {
+      color: #999;
+    }
+    body[data-theme="dark"] .widget-menu-btn:hover {
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .widget[data-hide-frame="true"] .widget-header {
+      background: rgba(255,255,255,0.05);
+    }
+    body[data-theme="dark"] .widget[data-hide-frame="true"]:hover .widget-header {
+      background: rgba(255,255,255,0.1);
+    }
+    body[data-theme="dark"] .todo-item,
+    body[data-theme="dark"] .bookmark-item {
+      background: rgba(50,50,50,0.6);
+    }
+    body[data-theme="dark"] .todo-text {
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .bookmark-link {
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .bookmark-name {
+      color: #e0e0e0;
+    }
+
+    body[data-theme="glass"] .widget {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(20px);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    body[data-theme="glass"] .widget-header {
+      background: rgba(255,255,255,0.1);
+    }
+    body[data-theme="glass"] .widget-title {
+      color: #fff;
+    }
+    body[data-theme="glass"] .widget-content textarea,
+    body[data-theme="glass"] .todo-input-group input,
+    body[data-theme="glass"] .bookmark-input-group input,
+    body[data-theme="glass"] .photo-input-group input {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
+    }
+    body[data-theme="glass"] .widget-content textarea::placeholder,
+    body[data-theme="glass"] .todo-input-group input::placeholder,
+    body[data-theme="glass"] .bookmark-input-group input::placeholder,
+    body[data-theme="glass"] .photo-input-group input::placeholder {
+      color: rgba(255,255,255,0.6);
+    }
+    body[data-theme="glass"] .widget-dropdown {
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(20px);
+      border-color: rgba(255,255,255,0.3);
+      color: #fff;
+    }
+    body[data-theme="glass"] .dropdown-item:hover {
+      background: rgba(255,255,255,0.2);
+    }
+    body[data-theme="glass"] .dropdown-color-option.active {
+      border-color: #fff;
+    }
+    body[data-theme="glass"] .widget-dropdown select {
+      background: rgba(255,255,255,0.25);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
+    }
+    body[data-theme="glass"] .widget-dropdown select option {
+      background: rgba(30,30,30,0.95);
+      color: #e0e0e0;
+    }
+    body[data-theme="glass"] .widget-menu-btn {
+      color: rgba(255,255,255,0.8);
+    }
+    body[data-theme="glass"] .widget-menu-btn:hover {
+      color: #fff;
+    }
+    body[data-theme="glass"] .widget[data-hide-frame="true"] .widget-header {
+      background: rgba(255,255,255,0.1);
+    }
+    body[data-theme="glass"] .widget[data-hide-frame="true"]:hover .widget-header {
+      background: rgba(255,255,255,0.2);
+    }
+    body[data-theme="glass"] .todo-item,
+    body[data-theme="glass"] .bookmark-item {
+      background: rgba(255,255,255,0.15);
+    }
+    body[data-theme="glass"] .todo-text {
+      color: #fff;
+    }
+    body[data-theme="glass"] .bookmark-link {
+      color: #fff;
+    }
+    body[data-theme="glass"] .bookmark-name {
+      color: #fff;
+    }
+    body[data-theme="glass"] .widget-close {
+      color: rgba(255,255,255,0.8);
+    }
+    body[data-theme="glass"] .widget-close:hover {
+      color: #fff;
+    }
+    .theme-selector {
+      margin-bottom: 20px;
+    }
+    .theme-options {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .theme-option {
+      flex: 1;
+      padding: 15px;
+      border: 2px solid #ddd;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+      background: #f9f9f9;
+    }
+    .theme-option:hover {
+      border-color: var(--accent-color);
+    }
+    .theme-option.active {
+      border-color: var(--accent-color);
+      background: color-mix(in srgb, var(--accent-color) 15%, white);
+    }
+    .theme-option-label {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .theme-option-preview {
+      width: 100%;
+      height: 30px;
+      border-radius: 3px;
+      margin-top: 5px;
+    }
+    .theme-option[data-theme="light"] .theme-option-preview {
+      background: linear-gradient(135deg, #fff 50%, #f5f5f5 50%);
+    }
+    .theme-option[data-theme="dark"] .theme-option-preview {
+      background: linear-gradient(135deg, #1a1a1a 50%, #333 50%);
+    }
+    .theme-option[data-theme="glass"] .theme-option-preview {
+      background: linear-gradient(135deg, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0.1) 50%);
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    /* Media Widget */
+    .media-player {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .media-status {
+      text-align: center;
+      padding: 10px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .media-title {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .media-time {
+      color: #666;
+      font-size: 12px;
+    }
+    .media-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .media-control-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent-color);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .media-control-btn:hover {
+      transform: scale(1.1);
+      background: color-mix(in srgb, var(--accent-color) 80%, black);
+    }
+    .media-control-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .media-no-activity {
+      text-align: center;
+      color: #999;
+      padding: 40px 20px;
+      font-size: 14px;
+    }
+
+    body[data-theme="dark"] .media-status {
+      background: rgba(50,50,50,0.6);
+    }
+    body[data-theme="dark"] .media-title {
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .media-time {
+      color: #999;
+    }
+    body[data-theme="dark"] .media-no-activity {
+      color: #666;
+    }
+
+    body[data-theme="glass"] .media-status {
+      background: rgba(255,255,255,0.15);
+    }
+    body[data-theme="glass"] .media-title {
+      color: #fff;
+    }
+    body[data-theme="glass"] .media-time {
+      color: rgba(255,255,255,0.8);
+    }
+    body[data-theme="glass"] .media-no-activity {
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* Tab Counter Widget */
+    .tab-counter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      text-align: center;
+    }
+    .tab-count-number {
+      font-size: 72px;
+      font-weight: bold;
+      color: var(--accent-color);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .tab-count-label {
+      font-size: 16px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    body[data-theme="dark"] .tab-count-label {
+      color: #999;
+    }
+
+    body[data-theme="glass"] .tab-count-label {
+      color: rgba(255,255,255,0.8);
+    }
+
+    /* URL Exporter Widget */
+    .url-exporter {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .export-stats {
+      text-align: center;
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .export-stats-number {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--accent-color);
+      margin-bottom: 5px;
+    }
+    .export-stats-label {
+      color: #666;
+      font-size: 13px;
+    }
+    .export-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .export-btn {
+      padding: 12px 20px;
+      background: var(--accent-color);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .export-btn:hover {
+      transform: translateY(-2px);
+      background: color-mix(in srgb, var(--accent-color) 80%, black);
+    }
+    .export-format-info {
+      font-size: 12px;
+      color: #999;
+      text-align: center;
+    }
+
+    body[data-theme="dark"] .export-stats {
+      background: rgba(50,50,50,0.6);
+    }
+    body[data-theme="dark"] .export-stats-label {
+      color: #999;
+    }
+    body[data-theme="dark"] .export-format-info {
+      color: #666;
+    }
+
+    body[data-theme="glass"] .export-stats {
+      background: rgba(255,255,255,0.15);
+    }
+    body[data-theme="glass"] .export-stats-label {
+      color: rgba(255,255,255,0.8);
+    }
+    body[data-theme="glass"] .export-format-info {
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* Add Widget Dropdown */
+    .add-widget-dropdown {
+      position: absolute;
+      top: 50px;
+      left: 20px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      min-width: 200px;
+      z-index: 10000;
+      display: none;
+      backdrop-filter: blur(20px);
+    }
+    .add-widget-dropdown.active {
+      display: block;
+    }
+    .add-widget-item {
+      padding: 15px 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .add-widget-item:last-child {
+      border-bottom: none;
+    }
+    .add-widget-item:hover {
+      background: #f5f5f5;
+    }
+    .add-widget-item:first-child {
+      border-radius: 10px 10px 0 0;
+    }
+    .add-widget-item:last-child {
+      border-radius: 0 0 10px 10px;
+    }
+    .add-widget-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .add-widget-text {
+      flex: 1;
+    }
+    .add-widget-text-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 2px;
+    }
+    .add-widget-text-desc {
+      font-size: 11px;
+      color: #666;
+    }
+
+    body[data-theme="dark"] .add-widget-dropdown {
+      background: rgba(30,30,30,0.95);
+      border-color: #555;
+    }
+    body[data-theme="dark"] .add-widget-item {
+      border-bottom-color: #444;
+    }
+    body[data-theme="dark"] .add-widget-item:hover {
+      background: rgba(50,50,50,0.8);
+    }
+    body[data-theme="dark"] .add-widget-text-title {
+      color: #e0e0e0;
+    }
+    body[data-theme="dark"] .add-widget-text-desc {
+      color: #999;
+    }
+
+    body[data-theme="glass"] .add-widget-dropdown {
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(20px);
+      border-color: rgba(255,255,255,0.3);
+    }
+    body[data-theme="glass"] .add-widget-item {
+      border-bottom-color: rgba(255,255,255,0.2);
+    }
+    body[data-theme="glass"] .add-widget-item:hover {
+      background: rgba(255,255,255,0.2);
+    }
+    body[data-theme="glass"] .add-widget-text-title {
+      color: #fff;
+    }
+    body[data-theme="glass"] .add-widget-text-desc {
+      color: rgba(255,255,255,0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div style="display: flex; gap: 10px; position: relative;">
+      <button class="add-widget-btn" id="addWidgetBtn">+</button>
+      <div class="add-widget-dropdown" id="addWidgetDropdown">
+        <div class="add-widget-item" data-type="note">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">Note</div>
+            <div class="add-widget-text-desc">Quick notes</div>
+          </div>
+        </div>
+        <div class="add-widget-item" data-type="todo">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">Todo List</div>
+            <div class="add-widget-text-desc">Tasks with dates</div>
+          </div>
+        </div>
+        <div class="add-widget-item" data-type="bookmark">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">Bookmarks</div>
+            <div class="add-widget-text-desc">Favorite links</div>
+          </div>
+        </div>
+        <div class="add-widget-item" data-type="photo">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">Photo Album</div>
+            <div class="add-widget-text-desc">Digital frame</div>
+          </div>
+        </div>
+        <div class="add-widget-item" data-type="media">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">Media Control</div>
+            <div class="add-widget-text-desc">Control playback</div>
+          </div>
+        </div>
+        <div class="add-widget-item" data-type="tabcounter">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">Tab Counter</div>
+            <div class="add-widget-text-desc">Open tabs count</div>
+          </div>
+        </div>
+        <div class="add-widget-item" data-type="urlexporter">
+          <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <div class="add-widget-text">
+            <div class="add-widget-text-title">URL Exporter</div>
+            <div class="add-widget-text-desc">Export tabs as JSON</div>
+          </div>
+        </div>
+      </div>
+      <button class="quick-note-btn" id="quickNoteBtn" title="Quick Note">📝</button>
+    </div>
+    <button class="settings-btn" id="settingsBtn">⚙</button>
+  </div>
+
+  <div class="widgets-container" id="widgetsContainer"></div>
+
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <h2>Settings</h2>
+      <div class="theme-selector">
+        <label>Theme Style</label>
+        <div class="theme-options">
+          <div class="theme-option" data-theme="light">
+            <div class="theme-option-label">Light</div>
+            <div class="theme-option-preview"></div>
+          </div>
+          <div class="theme-option" data-theme="dark">
+            <div class="theme-option-label">Dark</div>
+            <div class="theme-option-preview"></div>
+          </div>
+          <div class="theme-option" data-theme="glass">
+            <div class="theme-option-label">Glass</div>
+            <div class="theme-option-preview"></div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="accentColor">Accent Color</label>
+        <select id="accentColor">
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+          <option value="purple">Purple</option>
+          <option value="red">Red</option>
+          <option value="orange">Orange</option>
+          <option value="pink">Pink</option>
+          <option value="teal">Teal</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="fontFamily">Font Family</label>
+        <select id="fontFamily">
+          <option value="system">System Default</option>
+          <option value="arial">Arial</option>
+          <option value="helvetica">Helvetica</option>
+          <option value="georgia">Georgia</option>
+          <option value="times">Times New Roman</option>
+          <option value="courier">Courier New</option>
+          <option value="verdana">Verdana</option>
+          <option value="comic">Comic Sans MS</option>
+          <option value="roboto">Roboto</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="backgroundCategory">Background Category</label>
+        <select id="backgroundCategory">
+          <option value="nature">Nature</option>
+          <option value="city">City</option>
+          <option value="minimal">Minimal</option>
+          <option value="abstract">Abstract</option>
+          <option value="mountains">Mountains</option>
+          <option value="ocean">Ocean</option>
+          <option value="space">Space</option>
+          <option value="architecture">Architecture</option>
+        </select>
+      </div>
+      <div class="button-group">
+        <button class="btn-cancel" id="cancelBtn">Cancel</button>
+        <button class="btn-save" id="saveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="addItemModal">
+    <div class="modal-content">
+      <h2 id="addItemTitle">Add Item</h2>
+      <div id="addItemForm"></div>
+      <div class="button-group">
+        <button class="btn-cancel" id="cancelAddItemBtn">Cancel</button>
+        <button class="btn-save" id="saveAddItemBtn">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // FONT CONFIGURATION SYSTEM
+    // ============================================
+    const FONT_CONFIG = {
+      system: {
+        name: 'System Default',
+        googleFont: null,
+        fallback: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+      },
+      inter: {
+        name: 'Inter',
+        googleFont: 'Inter:wght@400;600;700',
+        fallback: 'system-ui, sans-serif'
+      },
+      roboto: {
+        name: 'Roboto',
+        googleFont: 'Roboto:wght@400;500;700',
+        fallback: 'Arial, sans-serif'
+      },
+      'open-sans': {
+        name: 'Open Sans',
+        googleFont: 'Open+Sans:wght@400;600;700',
+        fallback: 'Arial, sans-serif'
+      },
+      lora: {
+        name: 'Lora',
+        googleFont: 'Lora:wght@400;600;700',
+        fallback: 'Georgia, serif'
+      },
+      'playfair-display': {
+        name: 'Playfair Display',
+        googleFont: 'Playfair+Display:wght@400;600;700',
+        fallback: 'Georgia, serif'
+      },
+      merriweather: {
+        name: 'Merriweather',
+        googleFont: 'Merriweather:wght@400;700',
+        fallback: 'Georgia, serif'
+      },
+      'roboto-mono': {
+        name: 'Roboto Mono',
+        googleFont: 'Roboto+Mono:wght@400;500;700',
+        fallback: '"Courier New", monospace'
+      },
+      'source-code-pro': {
+        name: 'Source Code Pro',
+        googleFont: 'Source+Code+Pro:wght@400;600;700',
+        fallback: '"Courier New", monospace'
+      },
+      poppins: {
+        name: 'Poppins',
+        googleFont: 'Poppins:wght@400;600;700',
+        fallback: 'Arial, sans-serif'
+      },
+      montserrat: {
+        name: 'Montserrat',
+        googleFont: 'Montserrat:wght@400;600;700',
+        fallback: 'Arial, sans-serif'
+      },
+      nunito: {
+        name: 'Nunito',
+        googleFont: 'Nunito:wght@400;600;700',
+        fallback: 'Arial, sans-serif'
+      }
+    };
+
+    // Track loaded fonts to avoid duplicate loads
+    const loadedFonts = new Set();
+
+    // ============================================
+    // FONT LOADER COMPONENT
+    // ============================================
+    function loadGoogleFont(fontKey) {
+      const fontConfig = FONT_CONFIG[fontKey];
+
+      if (!fontConfig || !fontConfig.googleFont) {
+        return; // No Google Font to load
+      }
+
+      if (loadedFonts.has(fontKey)) {
+        return; // Already loaded
+      }
+
+      // Create link element for Google Font
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${fontConfig.googleFont}&display=swap`;
+      link.id = `font-${fontKey}`;
+      document.head.appendChild(link);
+
+      loadedFonts.add(fontKey);
+    }
+
+    // ============================================
+    // FONT UTILITIES
+    // ============================================
+    function getFontFamily(fontKey) {
+      const fontConfig = FONT_CONFIG[fontKey] || FONT_CONFIG.system;
+      const fontName = fontConfig.name.replace(' Display', '').replace(' Code Pro', '');
+      return `"${fontName}", ${fontConfig.fallback}`;
+    }
+
+    function preloadCommonFonts() {
+      // Preload a few popular fonts for better UX
+      const commonFonts = ['inter', 'roboto', 'open-sans', 'lora'];
+      commonFonts.forEach(loadGoogleFont);
+    }
+
+    // ============================================
+    // GLOBAL STATE
+    // ============================================
+    let widgets = [];
+    let draggedWidget = null;
+    let dragOffset = { x: 0, y: 0 };
+    let resizingWidget = null;
+    let resizeStart = { x: 0, y: 0, width: 0, height: 0 };
+    let currentTheme = 'light';
+    let currentAccent = 'green';
+    let currentFont = 'system';
+    let currentBgCategory = 'nature';
+
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const accentColorSelect = document.getElementById('accentColor');
+    const fontFamilySelect = document.getElementById('fontFamily');
+    const backgroundCategorySelect = document.getElementById('backgroundCategory');
+    const addWidgetBtn = document.getElementById('addWidgetBtn');
+    const addWidgetDropdown = document.getElementById('addWidgetDropdown');
+    const quickNoteBtn = document.getElementById('quickNoteBtn');
+    const widgetsContainer = document.getElementById('widgetsContainer');
+    const addItemModal = document.getElementById('addItemModal');
+    const addItemTitle = document.getElementById('addItemTitle');
+    const addItemForm = document.getElementById('addItemForm');
+    const cancelAddItemBtn = document.getElementById('cancelAddItemBtn');
+    const saveAddItemBtn = document.getElementById('saveAddItemBtn');
+
+    let currentAddItemWidget = null;
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    function createWidget(type, data = {}) {
+      const id = data.id || generateId();
+      const widget = {
+        id,
+        type,
+        x: data.x || 100 + Math.random() * 200,
+        y: data.y || 100 + Math.random() * 200,
+        width: data.width || 300,
+        height: data.height || 250,
+        data: data.data || {}
+      };
+      widgets.push(widget);
+      renderWidget(widget);
+      saveWidgets();
+      return widget;
+    }
+
+    function renderWidget(widget) {
+      const widgetEl = document.createElement('div');
+      widgetEl.className = 'widget';
+      widgetEl.id = `widget-${widget.id}`;
+      widgetEl.style.left = `${widget.x}px`;
+      widgetEl.style.top = `${widget.y}px`;
+      widgetEl.style.width = `${widget.width}px`;
+      widgetEl.style.height = `${widget.height}px`;
+
+      if (widget.data.hideTitle) {
+        widgetEl.setAttribute('data-hide-title', 'true');
+      }
+
+      if (widget.data.hideFrame) {
+        widgetEl.setAttribute('data-hide-frame', 'true');
+      }
+
+      const headerEl = document.createElement('div');
+      headerEl.className = 'widget-header';
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'widget-title';
+
+      const actionsEl = document.createElement('div');
+      actionsEl.className = 'widget-header-actions';
+
+      const menuBtn = document.createElement('button');
+      menuBtn.className = 'widget-menu-btn';
+      menuBtn.textContent = '⋯';
+      menuBtn.onclick = (e) => {
+        e.stopPropagation();
+        toggleWidgetMenu(widget.id);
+      };
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'widget-close';
+      closeBtn.textContent = '×';
+      closeBtn.onclick = (e) => {
+        e.stopPropagation();
+        deleteWidget(widget.id);
+      };
+
+      actionsEl.appendChild(menuBtn);
+      actionsEl.appendChild(closeBtn);
+
+      headerEl.appendChild(titleEl);
+      headerEl.appendChild(actionsEl);
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'widget-content';
+
+      const resizerEl = document.createElement('div');
+      resizerEl.className = 'widget-resizer';
+      resizerEl.onmousedown = (e) => startResize(e, widget);
+
+      switch(widget.type) {
+        case 'note':
+          widget.data.title = widget.data.title || 'Notes';
+          widget.data.color = widget.data.color || 'yellow';
+          widget.data.font = widget.data.font || 'system';
+          titleEl.textContent = widget.data.title;
+          widgetEl.setAttribute('data-note-color', widget.data.color);
+
+          // Load font if needed
+          loadGoogleFont(widget.data.font);
+
+          const textarea = document.createElement('textarea');
+          textarea.value = widget.data.content || '';
+          textarea.placeholder = 'Write your notes here...';
+          textarea.style.fontFamily = getFontFamily(widget.data.font);
+          textarea.oninput = () => {
+            widget.data.content = textarea.value;
+            saveWidgets();
+          };
+
+          contentEl.appendChild(textarea);
+          break;
+
+        case 'todo':
+          widget.data.title = widget.data.title || 'Todo List';
+          titleEl.textContent = widget.data.title;
+          renderTodoWidget(contentEl, widget);
+          break;
+
+        case 'bookmark':
+          widget.data.title = widget.data.title || 'Bookmarks';
+          titleEl.textContent = widget.data.title;
+          renderBookmarkWidget(contentEl, widget);
+          break;
+
+        case 'photo':
+          widget.data.title = widget.data.title || 'Photo Album';
+          titleEl.textContent = widget.data.title;
+          renderPhotoWidget(contentEl, widget);
+          break;
+
+        case 'media':
+          widget.data.title = widget.data.title || 'Media Control';
+          titleEl.textContent = widget.data.title;
+          renderMediaWidget(contentEl, widget);
+          break;
+
+        case 'tabcounter':
+          widget.data.title = widget.data.title || 'Tab Counter';
+          titleEl.textContent = widget.data.title;
+          renderTabCounterWidget(contentEl, widget);
+          break;
+
+        case 'urlexporter':
+          widget.data.title = widget.data.title || 'URL Exporter';
+          titleEl.textContent = widget.data.title;
+          renderUrlExporterWidget(contentEl, widget);
+          break;
+      }
+
+      // Create dropdown menu
+      const dropdownEl = document.createElement('div');
+      dropdownEl.className = 'widget-dropdown';
+      dropdownEl.id = `dropdown-${widget.id}`;
+
+      // Rename option
+      const renameItem = document.createElement('div');
+      renameItem.className = 'dropdown-item';
+      renameItem.textContent = 'Rename';
+      renameItem.onclick = () => {
+        const newTitle = prompt('Enter new name:', widget.data.title);
+        if (newTitle && newTitle.trim()) {
+          widget.data.title = newTitle.trim();
+          document.querySelector(`#widget-${widget.id} .widget-title`).textContent = newTitle.trim();
+          saveWidgets();
+        }
+        closeAllMenus();
+      };
+      dropdownEl.appendChild(renameItem);
+
+      // Toggle title visibility
+      const toggleTitleItem = document.createElement('div');
+      toggleTitleItem.className = 'dropdown-item';
+      toggleTitleItem.textContent = widget.data.hideTitle ? 'Show Title' : 'Hide Title';
+      toggleTitleItem.onclick = () => {
+        widget.data.hideTitle = !widget.data.hideTitle;
+        if (widget.data.hideTitle) {
+          widgetEl.setAttribute('data-hide-title', 'true');
+          toggleTitleItem.textContent = 'Show Title';
+        } else {
+          widgetEl.removeAttribute('data-hide-title');
+          toggleTitleItem.textContent = 'Hide Title';
+        }
+        saveWidgets();
+      };
+      dropdownEl.appendChild(toggleTitleItem);
+
+      // Toggle frame visibility
+      const toggleFrameItem = document.createElement('div');
+      toggleFrameItem.className = 'dropdown-item';
+      toggleFrameItem.textContent = widget.data.hideFrame ? 'Show Frame' : 'Hide Frame';
+      toggleFrameItem.onclick = () => {
+        widget.data.hideFrame = !widget.data.hideFrame;
+        if (widget.data.hideFrame) {
+          widgetEl.setAttribute('data-hide-frame', 'true');
+          toggleFrameItem.textContent = 'Show Frame';
+        } else {
+          widgetEl.removeAttribute('data-hide-frame');
+          toggleFrameItem.textContent = 'Hide Frame';
+        }
+        saveWidgets();
+      };
+      dropdownEl.appendChild(toggleFrameItem);
+
+      // Color selection and font selector for notes
+      if (widget.type === 'note') {
+        const divider = document.createElement('div');
+        divider.className = 'dropdown-divider';
+        dropdownEl.appendChild(divider);
+
+        // Font selector
+        const fontSelectorLabel = document.createElement('div');
+        fontSelectorLabel.style.cssText = 'padding: 8px 15px; font-size: 12px; color: #666; font-weight: 600;';
+        fontSelectorLabel.textContent = 'Font';
+        dropdownEl.appendChild(fontSelectorLabel);
+
+        const fontSelector = document.createElement('select');
+        fontSelector.style.cssText = 'width: calc(100% - 30px); margin: 0 15px 10px; padding: 8px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer;';
+
+        Object.keys(FONT_CONFIG).forEach(fontKey => {
+          const option = document.createElement('option');
+          option.value = fontKey;
+          option.textContent = FONT_CONFIG[fontKey].name;
+          if (fontKey === widget.data.font) {
+            option.selected = true;
+          }
+          fontSelector.appendChild(option);
+        });
+
+        fontSelector.onchange = () => {
+          widget.data.font = fontSelector.value;
+          loadGoogleFont(widget.data.font);
+          const textareaEl = widgetEl.querySelector('textarea');
+          if (textareaEl) {
+            textareaEl.style.fontFamily = getFontFamily(widget.data.font);
+          }
+          saveWidgets();
+        };
+
+        dropdownEl.appendChild(fontSelector);
+
+        const divider2 = document.createElement('div');
+        divider2.className = 'dropdown-divider';
+        dropdownEl.appendChild(divider2);
+
+        // Color palette
+        const colorLabel = document.createElement('div');
+        colorLabel.style.cssText = 'padding: 8px 15px; font-size: 12px; color: #666; font-weight: 600;';
+        colorLabel.textContent = 'Color';
+        dropdownEl.appendChild(colorLabel);
+
+        const colorsContainer = document.createElement('div');
+        colorsContainer.className = 'dropdown-colors';
+
+        const colors = ['white', 'yellow', 'orange', 'pink', 'purple', 'blue', 'green', 'gray'];
+        colors.forEach(color => {
+          const colorBtn = document.createElement('div');
+          colorBtn.className = 'dropdown-color-option';
+          colorBtn.setAttribute('data-color', color);
+          if (color === widget.data.color) {
+            colorBtn.classList.add('active');
+          }
+          colorBtn.onclick = () => {
+            widget.data.color = color;
+            widgetEl.setAttribute('data-note-color', color);
+            colorsContainer.querySelectorAll('.dropdown-color-option').forEach(btn => btn.classList.remove('active'));
+            colorBtn.classList.add('active');
+            saveWidgets();
+          };
+          colorsContainer.appendChild(colorBtn);
+        });
+
+        dropdownEl.appendChild(colorsContainer);
+      }
+
+      menuBtn.appendChild(dropdownEl);
+
+      widgetEl.appendChild(headerEl);
+      widgetEl.appendChild(contentEl);
+      widgetEl.appendChild(resizerEl);
+      widgetsContainer.appendChild(widgetEl);
+
+      headerEl.onmousedown = (e) => startDrag(e, widget);
+    }
+
+    function renderTodoWidget(container, widget) {
+      container.innerHTML = '';
+      widget.data.todos = widget.data.todos || [];
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'widget-add-btn';
+      addBtn.textContent = '+';
+      addBtn.onclick = () => openAddItemModal(widget, 'todo');
+      container.appendChild(addBtn);
+
+      widget.data.todos.forEach(todo => {
+        const todoItem = document.createElement('div');
+        todoItem.className = 'todo-item' + (todo.completed ? ' completed' : '');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = todo.completed;
+        checkbox.onchange = () => {
+          todo.completed = checkbox.checked;
+          renderTodoWidget(container, widget);
+          saveWidgets();
+        };
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'todo-text';
+        textDiv.textContent = todo.text;
+
+        const dateDiv = document.createElement('div');
+        dateDiv.className = 'todo-date';
+        dateDiv.textContent = todo.date || '';
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'todo-delete';
+        deleteBtn.textContent = '×';
+        deleteBtn.onclick = () => {
+          widget.data.todos = widget.data.todos.filter(t => t.id !== todo.id);
+          renderTodoWidget(container, widget);
+          saveWidgets();
+        };
+
+        todoItem.appendChild(checkbox);
+        todoItem.appendChild(textDiv);
+        if (todo.date) todoItem.appendChild(dateDiv);
+        todoItem.appendChild(deleteBtn);
+        container.appendChild(todoItem);
+      });
+    }
+
+    function isValidUrl(string) {
+      try {
+        const url = new URL(string.startsWith('http') ? string : `https://${string}`);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function normalizeUrl(string) {
+      return string.startsWith('http') ? string : `https://${string}`;
+    }
+
+    function getFaviconUrl(url) {
+      try {
+        const urlObj = new URL(url);
+        return `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=64`;
+      } catch (_) {
+        return 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="gray"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>';
+      }
+    }
+
+    function renderBookmarkWidget(container, widget) {
+      container.innerHTML = '';
+      widget.data.bookmarks = widget.data.bookmarks || [];
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'widget-add-btn';
+      addBtn.textContent = '+';
+      addBtn.onclick = () => openAddItemModal(widget, 'bookmark');
+      container.appendChild(addBtn);
+
+      const grid = document.createElement('div');
+      grid.className = 'bookmark-grid';
+
+      widget.data.bookmarks.forEach(bookmark => {
+        const bookmarkItem = document.createElement('div');
+        bookmarkItem.className = 'bookmark-item';
+
+        const link = document.createElement('a');
+        link.className = 'bookmark-link';
+        link.href = bookmark.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
+        const favicon = document.createElement('img');
+        favicon.className = 'bookmark-favicon';
+        favicon.src = getFaviconUrl(bookmark.url);
+        favicon.alt = bookmark.name;
+        favicon.onerror = function() {
+          this.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="gray"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>';
+        };
+
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'bookmark-name';
+        nameDiv.textContent = bookmark.name;
+
+        link.appendChild(favicon);
+        link.appendChild(nameDiv);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'bookmark-delete';
+        deleteBtn.textContent = '×';
+        deleteBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          widget.data.bookmarks = widget.data.bookmarks.filter(b => b.id !== bookmark.id);
+          renderBookmarkWidget(container, widget);
+          saveWidgets();
+        };
+
+        bookmarkItem.appendChild(link);
+        bookmarkItem.appendChild(deleteBtn);
+        grid.appendChild(bookmarkItem);
+      });
+
+      container.appendChild(grid);
+    }
+
+    // Track active slideshows
+    const activeSlideshows = new Map();
+
+    function renderPhotoWidget(container, widget) {
+      container.innerHTML = '';
+      widget.data.photos = widget.data.photos || [];
+      widget.data.slideshowMode = widget.data.slideshowMode !== false; // Default to true
+
+      // Stop existing slideshow timer if any
+      if (activeSlideshows.has(widget.id)) {
+        clearInterval(activeSlideshows.get(widget.id).timer);
+      }
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'widget-add-btn';
+      addBtn.textContent = '+';
+      addBtn.onclick = () => openAddItemModal(widget, 'photo');
+      container.appendChild(addBtn);
+
+      if (widget.data.photos.length === 0) {
+        const emptyMessage = document.createElement('div');
+        emptyMessage.style.cssText = 'text-align: center; color: #999; padding: 40px; font-size: 14px;';
+        emptyMessage.textContent = 'No photos yet. Click + to add photos.';
+        container.appendChild(emptyMessage);
+        return;
+      }
+
+      // Slideshow mode (default for 2+ photos, or if explicitly enabled)
+      if (widget.data.photos.length >= 1 && widget.data.slideshowMode) {
+        const slideshow = document.createElement('div');
+        slideshow.className = 'photo-slideshow';
+
+        // Mode toggle button
+        const modeToggle = document.createElement('button');
+        modeToggle.className = 'slideshow-mode-toggle';
+        modeToggle.textContent = '⊞ Grid';
+        modeToggle.onclick = () => {
+          widget.data.slideshowMode = false;
+          renderPhotoWidget(container, widget);
+          saveWidgets();
+        };
+        slideshow.appendChild(modeToggle);
+
+        // Create slides
+        widget.data.photos.forEach((photo, index) => {
+          const slide = document.createElement('div');
+          slide.className = 'photo-slide' + (index === 0 ? ' active' : '');
+
+          const img = document.createElement('img');
+          img.src = photo.url;
+          img.alt = 'Photo';
+
+          slide.appendChild(img);
+          slideshow.appendChild(slide);
+        });
+
+        // Indicators
+        if (widget.data.photos.length > 1) {
+          const indicators = document.createElement('div');
+          indicators.className = 'slideshow-indicators';
+          indicators.textContent = `1 / ${widget.data.photos.length}`;
+          slideshow.appendChild(indicators);
+
+          // Controls
+          const controls = document.createElement('div');
+          controls.className = 'slideshow-controls';
+
+          const prevBtn = document.createElement('button');
+          prevBtn.className = 'slideshow-btn';
+          prevBtn.textContent = '◀';
+          prevBtn.onclick = () => navigateSlide(widget.id, -1);
+
+          const playPauseBtn = document.createElement('button');
+          playPauseBtn.className = 'slideshow-btn';
+          playPauseBtn.textContent = '⏸';
+          playPauseBtn.onclick = () => toggleSlideshow(widget.id);
+
+          const nextBtn = document.createElement('button');
+          nextBtn.className = 'slideshow-btn';
+          nextBtn.textContent = '▶';
+          nextBtn.onclick = () => navigateSlide(widget.id, 1);
+
+          controls.appendChild(prevBtn);
+          controls.appendChild(playPauseBtn);
+          controls.appendChild(nextBtn);
+          slideshow.appendChild(controls);
+
+          // Start auto-slideshow
+          const slideshowState = {
+            currentIndex: 0,
+            isPlaying: true,
+            playPauseBtn: playPauseBtn,
+            indicators: indicators,
+            timer: setInterval(() => {
+              navigateSlide(widget.id, 1);
+            }, 5000) // 5 seconds per photo
+          };
+          activeSlideshows.set(widget.id, slideshowState);
+        }
+
+        container.appendChild(slideshow);
+      } else {
+        // Grid mode for editing
+        const modeToggle = document.createElement('button');
+        modeToggle.className = 'slideshow-mode-toggle';
+        modeToggle.style.cssText = 'position: static; margin-bottom: 10px;';
+        modeToggle.textContent = '▶ Slideshow';
+        modeToggle.onclick = () => {
+          widget.data.slideshowMode = true;
+          renderPhotoWidget(container, widget);
+          saveWidgets();
+        };
+        container.appendChild(modeToggle);
+
+        const grid = document.createElement('div');
+        grid.className = 'photo-grid';
+
+        widget.data.photos.forEach(photo => {
+          const photoItem = document.createElement('div');
+          photoItem.className = 'photo-item';
+
+          const img = document.createElement('img');
+          img.src = photo.url;
+          img.alt = 'Photo';
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.className = 'photo-delete';
+          deleteBtn.textContent = '×';
+          deleteBtn.onclick = () => {
+            widget.data.photos = widget.data.photos.filter(p => p.id !== photo.id);
+            renderPhotoWidget(container, widget);
+            saveWidgets();
+          };
+
+          photoItem.appendChild(img);
+          photoItem.appendChild(deleteBtn);
+          grid.appendChild(photoItem);
+        });
+
+        container.appendChild(grid);
+      }
+    }
+
+    function navigateSlide(widgetId, direction) {
+      const state = activeSlideshows.get(widgetId);
+      if (!state) return;
+
+      const widget = widgets.find(w => w.id === widgetId);
+      if (!widget) return;
+
+      const slides = document.querySelectorAll(`#widget-${widgetId} .photo-slide`);
+      if (slides.length === 0) return;
+
+      slides[state.currentIndex].classList.remove('active');
+
+      state.currentIndex = (state.currentIndex + direction + slides.length) % slides.length;
+
+      slides[state.currentIndex].classList.add('active');
+      state.indicators.textContent = `${state.currentIndex + 1} / ${slides.length}`;
+    }
+
+    function toggleSlideshow(widgetId) {
+      const state = activeSlideshows.get(widgetId);
+      if (!state) return;
+
+      state.isPlaying = !state.isPlaying;
+
+      if (state.isPlaying) {
+        state.playPauseBtn.textContent = '⏸';
+        state.timer = setInterval(() => {
+          navigateSlide(widgetId, 1);
+        }, 5000);
+      } else {
+        state.playPauseBtn.textContent = '▶';
+        clearInterval(state.timer);
+      }
+
+      activeSlideshows.set(widgetId, state);
+    }
+
+    // Track media widget update intervals
+    const mediaWidgetIntervals = new Map();
+
+    async function renderMediaWidget(container, widget) {
+      container.innerHTML = '';
+
+      // Clear existing interval
+      if (mediaWidgetIntervals.has(widget.id)) {
+        clearInterval(mediaWidgetIntervals.get(widget.id));
+      }
+
+      const playerContainer = document.createElement('div');
+      playerContainer.className = 'media-player';
+
+      const statusDiv = document.createElement('div');
+      statusDiv.className = 'media-status';
+      statusDiv.innerHTML = '<div class="media-no-activity">No media playing</div>';
+
+      const controlsDiv = document.createElement('div');
+      controlsDiv.className = 'media-controls';
+
+      const playPauseBtn = document.createElement('button');
+      playPauseBtn.className = 'media-control-btn';
+      playPauseBtn.textContent = '⏸';
+      playPauseBtn.disabled = true;
+      playPauseBtn.onclick = () => toggleMediaPlayback(widget.id);
+
+      controlsDiv.appendChild(playPauseBtn);
+
+      playerContainer.appendChild(statusDiv);
+      playerContainer.appendChild(controlsDiv);
+      container.appendChild(playerContainer);
+
+      // Update media info periodically
+      const updateMediaInfo = async () => {
+        try {
+          const tabs = await chrome.tabs.query({});
+          const audibleTabs = tabs.filter(tab => tab.audible);
+
+          if (audibleTabs.length > 0) {
+            const tab = audibleTabs[0];
+
+            // Get media info from the tab
+            try {
+              const results = await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                func: () => {
+                  const video = document.querySelector('video');
+                  const audio = document.querySelector('audio');
+                  const media = video || audio;
+
+                  if (media) {
+                    const currentTime = Math.floor(media.currentTime);
+                    const duration = Math.floor(media.duration);
+                    const minutes = Math.floor(currentTime / 60);
+                    const seconds = currentTime % 60;
+                    const totalMinutes = Math.floor(duration / 60);
+                    const totalSeconds = duration % 60;
+
+                    return {
+                      isPaused: media.paused,
+                      currentTime: `${minutes}:${seconds.toString().padStart(2, '0')}`,
+                      duration: `${totalMinutes}:${totalSeconds.toString().padStart(2, '0')}`,
+                      hasMedia: true
+                    };
+                  }
+                  return { hasMedia: false };
+                }
+              });
+
+              if (results && results[0] && results[0].result && results[0].result.hasMedia) {
+                const info = results[0].result;
+                statusDiv.innerHTML = `
+                  <div class="media-title">${tab.title}</div>
+                  <div class="media-time">${info.currentTime} / ${info.duration}</div>
+                `;
+                playPauseBtn.disabled = false;
+                playPauseBtn.textContent = info.isPaused ? '▶' : '⏸';
+
+                // Store tab ID for control
+                widget.data.activeTabId = tab.id;
+              } else {
+                statusDiv.innerHTML = '<div class="media-no-activity">No media playing</div>';
+                playPauseBtn.disabled = true;
+                widget.data.activeTabId = null;
+              }
+            } catch (err) {
+              // Tab might not allow script injection
+              statusDiv.innerHTML = `
+                <div class="media-title">${tab.title}</div>
+                <div class="media-time">Playing audio</div>
+              `;
+              playPauseBtn.disabled = false;
+              playPauseBtn.textContent = '⏸';
+              widget.data.activeTabId = tab.id;
+            }
+          } else {
+            statusDiv.innerHTML = '<div class="media-no-activity">No media playing</div>';
+            playPauseBtn.disabled = true;
+            widget.data.activeTabId = null;
+          }
+        } catch (error) {
+          console.error('Error updating media info:', error);
+        }
+      };
+
+      // Initial update
+      updateMediaInfo();
+
+      // Update every second
+      const interval = setInterval(updateMediaInfo, 1000);
+      mediaWidgetIntervals.set(widget.id, interval);
+    }
+
+    async function toggleMediaPlayback(widgetId) {
+      const widget = widgets.find(w => w.id === widgetId);
+      if (!widget || !widget.data.activeTabId) return;
+
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: widget.data.activeTabId },
+          func: () => {
+            const video = document.querySelector('video');
+            const audio = document.querySelector('audio');
+            const media = video || audio;
+
+            if (media) {
+              if (media.paused) {
+                media.play();
+              } else {
+                media.pause();
+              }
+            }
+          }
+        });
+      } catch (error) {
+        console.error('Error toggling playback:', error);
+      }
+    }
+
+    // Track tab counter update intervals
+    const tabCounterIntervals = new Map();
+
+    async function renderTabCounterWidget(container, widget) {
+      container.innerHTML = '';
+
+      // Clear existing interval
+      if (tabCounterIntervals.has(widget.id)) {
+        clearInterval(tabCounterIntervals.get(widget.id));
+      }
+
+      const counterContainer = document.createElement('div');
+      counterContainer.className = 'tab-counter';
+
+      const countNumber = document.createElement('div');
+      countNumber.className = 'tab-count-number';
+      countNumber.textContent = '0';
+
+      const countLabel = document.createElement('div');
+      countLabel.className = 'tab-count-label';
+      countLabel.textContent = 'Open Tabs';
+
+      counterContainer.appendChild(countNumber);
+      counterContainer.appendChild(countLabel);
+      container.appendChild(counterContainer);
+
+      // Update tab count
+      const updateTabCount = async () => {
+        try {
+          const tabs = await chrome.tabs.query({});
+          countNumber.textContent = tabs.length;
+        } catch (error) {
+          console.error('Error counting tabs:', error);
+          countNumber.textContent = '?';
+        }
+      };
+
+      // Initial update
+      updateTabCount();
+
+      // Update every 2 seconds
+      const interval = setInterval(updateTabCount, 2000);
+      tabCounterIntervals.set(widget.id, interval);
+    }
+
+    async function renderUrlExporterWidget(container, widget) {
+      container.innerHTML = '';
+
+      const exporterContainer = document.createElement('div');
+      exporterContainer.className = 'url-exporter';
+
+      // Stats section
+      const statsDiv = document.createElement('div');
+      statsDiv.className = 'export-stats';
+
+      const statsNumber = document.createElement('div');
+      statsNumber.className = 'export-stats-number';
+      statsNumber.textContent = '0';
+
+      const statsLabel = document.createElement('div');
+      statsLabel.className = 'export-stats-label';
+      statsLabel.textContent = 'Tabs ready to export';
+
+      statsDiv.appendChild(statsNumber);
+      statsDiv.appendChild(statsLabel);
+
+      // Actions section
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'export-actions';
+
+      const exportBtn = document.createElement('button');
+      exportBtn.className = 'export-btn';
+      exportBtn.textContent = 'Export All Tabs';
+      exportBtn.onclick = () => exportTabsToJson();
+
+      const formatInfo = document.createElement('div');
+      formatInfo.className = 'export-format-info';
+      formatInfo.textContent = 'Downloads as tabs.json';
+
+      actionsDiv.appendChild(exportBtn);
+      actionsDiv.appendChild(formatInfo);
+
+      exporterContainer.appendChild(statsDiv);
+      exporterContainer.appendChild(actionsDiv);
+      container.appendChild(exporterContainer);
+
+      // Update tab count
+      const updateStats = async () => {
+        try {
+          const tabs = await chrome.tabs.query({});
+          statsNumber.textContent = tabs.length;
+        } catch (error) {
+          console.error('Error getting tabs:', error);
+          statsNumber.textContent = '?';
+        }
+      };
+
+      // Initial update
+      updateStats();
+
+      // Update when window gains focus (user might have opened/closed tabs)
+      window.addEventListener('focus', updateStats);
+    }
+
+    async function exportTabsToJson() {
+      try {
+        const tabs = await chrome.tabs.query({});
+
+        const tabsData = tabs.map(tab => ({
+          title: tab.title,
+          url: tab.url,
+          id: tab.id,
+          windowId: tab.windowId,
+          index: tab.index,
+          pinned: tab.pinned,
+          active: tab.active,
+          incognito: tab.incognito
+        }));
+
+        const jsonData = JSON.stringify({
+          exportDate: new Date().toISOString(),
+          totalTabs: tabsData.length,
+          tabs: tabsData
+        }, null, 2);
+
+        // Create blob and download
+        const blob = new Blob([jsonData], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tabs-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+      } catch (error) {
+        console.error('Error exporting tabs:', error);
+        alert('Failed to export tabs. Please try again.');
+      }
+    }
+
+    function toggleWidgetMenu(widgetId) {
+      const dropdown = document.getElementById(`dropdown-${widgetId}`);
+      const isActive = dropdown.classList.contains('active');
+
+      // Close all menus first
+      closeAllMenus();
+
+      // Toggle this menu
+      if (!isActive) {
+        dropdown.classList.add('active');
+      }
+    }
+
+    function closeAllMenus() {
+      document.querySelectorAll('.widget-dropdown').forEach(menu => {
+        menu.classList.remove('active');
+      });
+    }
+
+    function openAddItemModal(widget, type) {
+      currentAddItemWidget = widget;
+      addItemForm.innerHTML = '';
+
+      if (type === 'todo') {
+        addItemTitle.textContent = 'Add Task';
+
+        const textInput = document.createElement('input');
+        textInput.type = 'text';
+        textInput.id = 'todoText';
+        textInput.placeholder = 'Task name...';
+        textInput.className = 'form-group';
+        textInput.style.cssText = 'width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;';
+
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.id = 'todoDate';
+        dateInput.className = 'form-group';
+        dateInput.style.cssText = 'width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;';
+
+        // Set default date to today
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        dateInput.value = `${year}-${month}-${day}`;
+
+        addItemForm.appendChild(textInput);
+        addItemForm.appendChild(dateInput);
+
+        saveAddItemBtn.onclick = () => {
+          if (textInput.value.trim()) {
+            widget.data.todos.push({
+              id: generateId(),
+              text: textInput.value,
+              date: dateInput.value,
+              completed: false
+            });
+            renderTodoWidget(document.querySelector(`#widget-${widget.id} .widget-content`), widget);
+            saveWidgets();
+            addItemModal.classList.remove('active');
+          }
+        };
+      } else if (type === 'bookmark') {
+        addItemTitle.textContent = 'Add Bookmark';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.id = 'bookmarkName';
+        nameInput.placeholder = 'Bookmark name...';
+        nameInput.className = 'form-group';
+        nameInput.style.cssText = 'width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;';
+
+        const urlInput = document.createElement('input');
+        urlInput.type = 'url';
+        urlInput.id = 'bookmarkUrl';
+        urlInput.placeholder = 'URL (e.g., google.com)...';
+        urlInput.className = 'form-group';
+        urlInput.style.cssText = 'width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;';
+
+        addItemForm.appendChild(nameInput);
+        addItemForm.appendChild(urlInput);
+
+        saveAddItemBtn.onclick = () => {
+          const name = nameInput.value.trim();
+          const url = urlInput.value.trim();
+
+          if (name && url) {
+            if (!isValidUrl(url)) {
+              alert('Please enter a valid URL');
+              return;
+            }
+
+            const normalizedUrl = normalizeUrl(url);
+            widget.data.bookmarks.push({
+              id: generateId(),
+              name: name,
+              url: normalizedUrl
+            });
+            renderBookmarkWidget(document.querySelector(`#widget-${widget.id} .widget-content`), widget);
+            saveWidgets();
+            addItemModal.classList.remove('active');
+          }
+        };
+      } else if (type === 'photo') {
+        addItemTitle.textContent = 'Add Photo';
+
+        const urlInput = document.createElement('input');
+        urlInput.type = 'url';
+        urlInput.id = 'photoUrl';
+        urlInput.placeholder = 'Image URL...';
+        urlInput.className = 'form-group';
+        urlInput.style.cssText = 'width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;';
+
+        addItemForm.appendChild(urlInput);
+
+        saveAddItemBtn.onclick = () => {
+          if (urlInput.value.trim()) {
+            widget.data.photos.push({
+              id: generateId(),
+              url: urlInput.value
+            });
+            renderPhotoWidget(document.querySelector(`#widget-${widget.id} .widget-content`), widget);
+            saveWidgets();
+            addItemModal.classList.remove('active');
+          }
+        };
+      }
+
+      addItemModal.classList.add('active');
+    }
+
+    function deleteWidget(id) {
+      // Clean up slideshow timer if exists
+      if (activeSlideshows.has(id)) {
+        clearInterval(activeSlideshows.get(id).timer);
+        activeSlideshows.delete(id);
+      }
+
+      // Clean up media widget interval if exists
+      if (mediaWidgetIntervals.has(id)) {
+        clearInterval(mediaWidgetIntervals.get(id));
+        mediaWidgetIntervals.delete(id);
+      }
+
+      // Clean up tab counter interval if exists
+      if (tabCounterIntervals.has(id)) {
+        clearInterval(tabCounterIntervals.get(id));
+        tabCounterIntervals.delete(id);
+      }
+
+      widgets = widgets.filter(w => w.id !== id);
+      document.getElementById(`widget-${id}`).remove();
+      saveWidgets();
+    }
+
+    function startDrag(e, widget) {
+      const widgetEl = document.getElementById(`widget-${widget.id}`);
+      const rect = widgetEl.getBoundingClientRect();
+      draggedWidget = widget;
+      dragOffset = {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+
+      document.onmousemove = onDrag;
+      document.onmouseup = stopDrag;
+    }
+
+    function onDrag(e) {
+      if (!draggedWidget) return;
+      draggedWidget.x = e.clientX - dragOffset.x;
+      draggedWidget.y = e.clientY - dragOffset.y;
+      const widgetEl = document.getElementById(`widget-${draggedWidget.id}`);
+      widgetEl.style.left = `${draggedWidget.x}px`;
+      widgetEl.style.top = `${draggedWidget.y}px`;
+    }
+
+    function stopDrag() {
+      document.onmousemove = null;
+      document.onmouseup = null;
+      if (draggedWidget) {
+        saveWidgets();
+        draggedWidget = null;
+      }
+    }
+
+    function startResize(e, widget) {
+      e.stopPropagation();
+      const widgetEl = document.getElementById(`widget-${widget.id}`);
+      const rect = widgetEl.getBoundingClientRect();
+      resizingWidget = widget;
+      resizeStart = {
+        x: e.clientX,
+        y: e.clientY,
+        width: rect.width,
+        height: rect.height
+      };
+
+      document.onmousemove = onResize;
+      document.onmouseup = stopResize;
+    }
+
+    function onResize(e) {
+      if (!resizingWidget) return;
+      const deltaX = e.clientX - resizeStart.x;
+      const deltaY = e.clientY - resizeStart.y;
+      const newWidth = Math.max(250, resizeStart.width + deltaX);
+      const newHeight = Math.max(200, resizeStart.height + deltaY);
+
+      resizingWidget.width = newWidth;
+      resizingWidget.height = newHeight;
+
+      const widgetEl = document.getElementById(`widget-${resizingWidget.id}`);
+      widgetEl.style.width = `${newWidth}px`;
+      widgetEl.style.height = `${newHeight}px`;
+    }
+
+    function stopResize() {
+      document.onmousemove = null;
+      document.onmouseup = null;
+      if (resizingWidget) {
+        saveWidgets();
+        resizingWidget = null;
+      }
+    }
+
+    function saveWidgets() {
+      chrome.storage.sync.set({ widgets: widgets });
+    }
+
+    function loadWidgets() {
+      chrome.storage.sync.get(['widgets'], (result) => {
+        if (result.widgets && result.widgets.length > 0) {
+          widgets = result.widgets;
+          widgets.forEach(widget => renderWidget(widget));
+        }
+      });
+    }
+
+    function loadSettings() {
+      chrome.storage.sync.get(['theme', 'accentColor', 'fontFamily', 'backgroundCategory'], (result) => {
+        if (result.theme) {
+          currentTheme = result.theme;
+          applyTheme(currentTheme);
+          updateThemeSelector();
+        }
+        if (result.accentColor) {
+          currentAccent = result.accentColor;
+          applyAccent(currentAccent);
+          accentColorSelect.value = currentAccent;
+        }
+        if (result.fontFamily) {
+          currentFont = result.fontFamily;
+          applyFont(currentFont);
+          fontFamilySelect.value = currentFont;
+        }
+        if (result.backgroundCategory) {
+          currentBgCategory = result.backgroundCategory;
+          backgroundCategorySelect.value = currentBgCategory;
+        }
+        loadRandomBackground();
+      });
+    }
+
+    function saveSettings() {
+      currentAccent = accentColorSelect.value;
+      currentFont = fontFamilySelect.value;
+      currentBgCategory = backgroundCategorySelect.value;
+
+      const settings = {
+        theme: currentTheme,
+        accentColor: currentAccent,
+        fontFamily: currentFont,
+        backgroundCategory: currentBgCategory
+      };
+
+      chrome.storage.sync.set(settings, () => {
+        if (chrome.runtime.lastError) {
+          console.error('Error saving settings:', chrome.runtime.lastError);
+          alert('Failed to save settings. Please try again.');
+          return;
+        }
+        applyAccent(currentAccent);
+        applyFont(currentFont);
+        loadRandomBackground();
+        settingsModal.classList.remove('active');
+      });
+    }
+
+    function applyTheme(theme) {
+      document.body.setAttribute('data-theme', theme);
+    }
+
+    function applyAccent(accent) {
+      document.body.setAttribute('data-accent', accent);
+    }
+
+    function applyFont(font) {
+      document.body.setAttribute('data-font', font);
+    }
+
+    function updateThemeSelector() {
+      document.querySelectorAll('.theme-option').forEach(option => {
+        if (option.dataset.theme === currentTheme) {
+          option.classList.add('active');
+        } else {
+          option.classList.remove('active');
+        }
+      });
+    }
+
+    function loadRandomBackground() {
+      try {
+        // Using Picsum Photos - a reliable free image API
+        // Adding category as seed to provide some variety based on selection
+        const seed = currentBgCategory + Date.now();
+        const imageUrl = `https://picsum.photos/seed/${seed}/1920/1080`;
+
+        // Preload image to avoid flash
+        const img = new Image();
+        img.onload = () => {
+          document.body.style.backgroundImage = `url(${imageUrl})`;
+        };
+        img.onerror = () => {
+          console.error('Error loading background image');
+          // Fallback to a solid color
+          document.body.style.backgroundColor = '#1a1a1a';
+        };
+        img.src = imageUrl;
+      } catch (error) {
+        console.error('Error loading background:', error);
+      }
+    }
+
+    settingsBtn.addEventListener('click', () => {
+      settingsModal.classList.add('active');
+      updateThemeSelector();
+      // Load current values into form
+      accentColorSelect.value = currentAccent;
+      fontFamilySelect.value = currentFont;
+      backgroundCategorySelect.value = currentBgCategory;
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      settingsModal.classList.remove('active');
+    });
+
+    saveBtn.addEventListener('click', saveSettings);
+
+    addWidgetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      addWidgetDropdown.classList.toggle('active');
+    });
+
+    quickNoteBtn.addEventListener('click', () => {
+      createWidget('note');
+    });
+
+    cancelAddItemBtn.addEventListener('click', () => {
+      addItemModal.classList.remove('active');
+    });
+
+    document.querySelectorAll('.add-widget-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const type = item.dataset.type;
+        createWidget(type);
+        addWidgetDropdown.classList.remove('active');
+      });
+    });
+
+    document.querySelectorAll('.theme-option').forEach(option => {
+      option.addEventListener('click', () => {
+        currentTheme = option.dataset.theme;
+        applyTheme(currentTheme);
+        updateThemeSelector();
+      });
+    });
+
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) {
+        settingsModal.classList.remove('active');
+      }
+    });
+
+    addItemModal.addEventListener('click', (e) => {
+      if (e.target === addItemModal) {
+        addItemModal.classList.remove('active');
+      }
+    });
+
+    // Close all menus when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.widget-menu-btn') && !e.target.closest('.widget-dropdown')) {
+        closeAllMenus();
+      }
+      if (!e.target.closest('.add-widget-btn') && !e.target.closest('.add-widget-dropdown')) {
+        addWidgetDropdown.classList.remove('active');
+      }
+    });
+
+    // ============================================
+    // KEYBOARD SHORTCUTS FOR MODALS
+    // ============================================
+    document.addEventListener('keydown', (e) => {
+      // Settings Modal
+      if (settingsModal.classList.contains('active')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          settingsModal.classList.remove('active');
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          saveSettings();
+        }
+      }
+
+      // Add Widget Dropdown
+      else if (addWidgetDropdown.classList.contains('active')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          addWidgetDropdown.classList.remove('active');
+        }
+      }
+
+      // Add Item Modal
+      else if (addItemModal.classList.contains('active')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          addItemModal.classList.remove('active');
+        } else if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          saveAddItemBtn.click();
+        }
+      }
+    });
+
+    // Initialize
+    preloadCommonFonts();
+    loadSettings();
+    loadWidgets();
+  </script>
+</body>
+</html>

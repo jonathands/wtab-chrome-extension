@@ -1,0 +1,222 @@
+<script>
+  import { createEventDispatcher, onMount, onDestroy } from 'svelte';
+  import { createWidget } from '../../lib/stores/widgets.js';
+
+  const dispatch = createEventDispatcher();
+
+  const widgetTypes = [
+    {
+      type: 'note',
+      title: 'Note',
+      desc: 'Quick notes',
+      icon: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z'
+    },
+    {
+      type: 'todo',
+      title: 'Todo List',
+      desc: 'Tasks with dates',
+      icon: 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+    },
+    {
+      type: 'bookmark',
+      title: 'Bookmarks',
+      desc: 'Favorite links',
+      icon: 'M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z'
+    },
+    {
+      type: 'photo',
+      title: 'Photo Album',
+      desc: 'Digital frame',
+      icon: 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z'
+    },
+    {
+      type: 'media',
+      title: 'Media Control',
+      desc: 'Control playback',
+      icon: 'M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z'
+    },
+    {
+      type: 'tabcounter',
+      title: 'Tab Counter',
+      desc: 'Open tabs count',
+      icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z'
+    },
+    {
+      type: 'urlexporter',
+      title: 'URL Exporter',
+      desc: 'Export tabs as JSON',
+      icon: 'M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3'
+    }
+  ];
+
+  function handleSelect(type) {
+    createWidget(type);
+    dispatch('close');
+  }
+
+  function handleKeyPress(e) {
+    const key = e.key;
+    if (key >= '1' && key <= '7') {
+      const index = parseInt(key) - 1;
+      if (widgetTypes[index]) {
+        handleSelect(widgetTypes[index].type);
+      }
+    }
+  }
+
+  onMount(() => {
+    window.addEventListener('keydown', handleKeyPress);
+  });
+
+  onDestroy(() => {
+    window.removeEventListener('keydown', handleKeyPress);
+  });
+</script>
+
+<div class="add-widget-dropdown" on:click|stopPropagation>
+  {#each widgetTypes as item, index}
+    <div class="add-widget-item" on:click={() => handleSelect(item.type)}>
+      <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d={item.icon} />
+      </svg>
+      <div class="add-widget-text">
+        <div class="add-widget-text-title">{item.title}</div>
+        <div class="add-widget-text-desc">{item.desc}</div>
+      </div>
+      <span class="widget-number">{index + 1}</span>
+    </div>
+  {/each}
+</div>
+
+<style>
+  .add-widget-dropdown {
+    position: absolute;
+    top: 50px;
+    left: 0;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    min-width: 200px;
+    z-index: 10000;
+    backdrop-filter: blur(20px);
+  }
+
+  .add-widget-item {
+    padding: 15px 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #f0f0f0;
+    position: relative;
+  }
+
+  .add-widget-item:last-child {
+    border-bottom: none;
+  }
+
+  .add-widget-item:hover {
+    background: #f5f5f5;
+  }
+
+  .add-widget-item:first-child {
+    border-radius: 10px 10px 0 0;
+  }
+
+  .add-widget-item:last-child {
+    border-radius: 0 0 10px 10px;
+  }
+
+  .widget-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: rgba(0, 0, 0, 0.1);
+    color: #666;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .add-widget-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .add-widget-text {
+    flex: 1;
+  }
+
+  .add-widget-text-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 2px;
+  }
+
+  .add-widget-text-desc {
+    font-size: 11px;
+    color: #666;
+  }
+
+  /* Theme support */
+  :global(body[data-theme="dark"]) .add-widget-dropdown {
+    background: rgba(30, 30, 30, 0.95);
+    border-color: #555;
+  }
+
+  :global(body[data-theme="dark"]) .add-widget-item {
+    border-bottom-color: #444;
+  }
+
+  :global(body[data-theme="dark"]) .add-widget-item:hover {
+    background: rgba(50, 50, 50, 0.8);
+  }
+
+  :global(body[data-theme="dark"]) .add-widget-text-title {
+    color: #e0e0e0;
+  }
+
+  :global(body[data-theme="dark"]) .add-widget-text-desc {
+    color: #999;
+  }
+
+  :global(body[data-theme="glass"]) .add-widget-dropdown {
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(20px);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  :global(body[data-theme="glass"]) .add-widget-item {
+    border-bottom-color: rgba(255, 255, 255, 0.2);
+  }
+
+  :global(body[data-theme="glass"]) .add-widget-item:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  :global(body[data-theme="glass"]) .add-widget-text-title {
+    color: #fff;
+  }
+
+  :global(body[data-theme="glass"]) .add-widget-text-desc {
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  :global(body[data-theme="dark"]) .widget-number {
+    background: rgba(255, 255, 255, 0.1);
+    color: #999;
+  }
+
+  :global(body[data-theme="glass"]) .widget-number {
+    background: rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.8);
+  }
+</style>

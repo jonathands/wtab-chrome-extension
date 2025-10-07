@@ -1,0 +1,17 @@
+{
+  "name": "Neo Tab",
+  "description": "A simple new tab replacement",
+  "version": "1.0",
+  "manifest_version": 3,
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}

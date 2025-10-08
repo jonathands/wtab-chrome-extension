@@ -135,6 +135,13 @@
     });
   }
 
+  function handlePhotoModeToggle() {
+    if (widget.type !== 'photo') return;
+    updateWidget(widget.id, {
+      data: { ...widget.data, slideshowMode: !widget.data.slideshowMode }
+    });
+  }
+
   $: Component = componentMap[widget.type];
 
   $: if ($snapToGrid && !dragging && !resizing) {
@@ -168,6 +175,23 @@
   <div class="widget-header" on:mousedown={handleDragStart}>
     <div class="widget-title">{widget.data.title || 'Widget'}</div>
     <div class="widget-header-actions">
+      {#if widget.type === 'photo'}
+        <button
+          class="widget-header-icon"
+          title={widget.data.slideshowMode ? 'Switch to Grid' : 'Switch to Slideshow'}
+          on:click|stopPropagation={handlePhotoModeToggle}
+        >
+          {#if widget.data.slideshowMode}
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+          {:else}
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+            </svg>
+          {/if}
+        </button>
+      {/if}
       {#if addItemConfig[widget.type]}
         <button class="widget-header-add" on:click|stopPropagation={handleHeaderAdd} title={addItemConfig[widget.type].title}>
           +
@@ -253,6 +277,30 @@
     gap: 5px;
     align-items: center;
     position: relative;
+  }
+
+  .widget-header-icon {
+    border: none;
+    background: transparent;
+    color: var(--accent-color);
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s, color 0.2s;
+    padding: 0;
+  }
+
+  .widget-header-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .widget-header-icon:hover {
+    transform: translateY(-1px);
+    color: color-mix(in srgb, var(--accent-color) 85%, #ffffff 15%);
   }
 
   .widget-header-add {

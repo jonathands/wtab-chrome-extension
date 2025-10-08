@@ -51,19 +51,6 @@
     currentIndex = (currentIndex + 1) % widget.data.photos.length;
   }
 
-  function toggleMode() {
-    const newMode = !widget.data.slideshowMode;
-    updateWidget(widget.id, {
-      data: { ...widget.data, slideshowMode: newMode }
-    });
-
-    if (newMode) {
-      startSlideshow();
-    } else {
-      stopSlideshow();
-    }
-  }
-
   function deletePhoto(photoId) {
     const photos = widget.data.photos.filter(p => p.id !== photoId);
     updateWidget(widget.id, {
@@ -97,23 +84,6 @@
 </script>
 
 <div class="photo-widget">
-  <div class="photo-controls">
-    {#if hasPhotos}
-      <button class="mode-toggle-btn" on:click={toggleMode} title={widget.data.slideshowMode ? 'Switch to Grid' : 'Switch to Slideshow'}>
-        {#if widget.data.slideshowMode}
-          <!-- Grid icon -->
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-          </svg>
-        {:else}
-          <!-- Play icon -->
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-          </svg>
-        {/if}
-      </button>
-    {/if}
-  </div>
 
   {#if !hasPhotos}
     <div class="photo-empty">
@@ -182,40 +152,6 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-  }
-
-  .photo-controls {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-
-  .mode-toggle-btn {
-    width: 30px;
-    height: 30px;
-    background: var(--accent-color);
-    color: #fff;
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    font-size: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s;
-  }
-
-  .mode-toggle-btn:hover {
-    transform: scale(1.1);
-  }
-
-  .mode-toggle-btn {
-    background: #666;
-  }
-
-  .mode-toggle-btn svg {
-    width: 18px;
-    height: 18px;
   }
 
   /* Empty state */

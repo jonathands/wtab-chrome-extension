@@ -62,21 +62,41 @@
     return [manual.city, manual.state, manual.country].filter(Boolean).join(', ');
   }
 
-  async function getCurrentPosition() {
+function queryDevicePosition() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      throw new Error('Geolocation not supported in this environment.');
+      return Promise.reject(new Error('Geolocation not supported in this environment.'));
     }
     return new Promise((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => resolve({
           lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          label: 'Current location'
+          lon: pos.coords.longitude
         }),
         (err) => reject(new Error(err.message || 'Unable to retrieve device location.')),
         { enableHighAccuracy: false, timeout: 10000 }
       );
     });
+  }
+
+  async function reverseLookup(lat, lon) {
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&count=1&language=en&format=json`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Reverse geocode failed');
+      const json = await response.json();
+      const place = json?.results?.[0];
+      if (!place) throw new Error('No reverse results');
+      return [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+    } catch (err) {
+      console.warn('Reverse geocode fallback', err);
+      return `Lat ${lat.toFixed(2)}, Lon ${lon.toFixed(2)}`;
+    }
+  }
+
+  async function getCurrentPosition() {
+    const coords = await queryDevicePosition();
+    const label = await reverseLookup(coords.lat, coords.lon);
+    return { ...coords, label };
   }
 
   async function geocodeManualLocation() {

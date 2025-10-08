@@ -8,79 +8,104 @@
   let mediaInfo = null;
   let updateInterval = null;
   let activeTabId = null;
+  let audibleTabs = [];
+  let currentIndex = 0;
 
-  async function updateMediaInfo() {
+  async function updateMediaInfo({ targetTabId = null } = {}) {
     try {
       const tabs = await chrome.tabs.query({});
-      const audibleTabs = tabs.filter(tab => tab.audible);
+      const audible = tabs.filter(tab => tab.audible);
 
-      if (audibleTabs.length > 0) {
-        const tab = audibleTabs[0];
+      audibleTabs = audible.map(tab => ({
+        id: tab.id,
+        title: tab.title,
+        url: tab.url
+      }));
 
-        try {
-          // Try to get detailed media info
-          const results = await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            func: () => {
-              const video = document.querySelector('video');
-              const audio = document.querySelector('audio');
-              const media = video || audio;
-
-              if (media) {
-                const currentTime = Math.floor(media.currentTime);
-                const duration = Math.floor(media.duration);
-                const minutes = Math.floor(currentTime / 60);
-                const seconds = currentTime % 60;
-                const totalMinutes = Math.floor(duration / 60);
-                const totalSeconds = duration % 60;
-
-                return {
-                  isPaused: media.paused,
-                  currentTime: `${minutes}:${seconds.toString().padStart(2, '0')}`,
-                  duration: `${totalMinutes}:${totalSeconds.toString().padStart(2, '0')}`,
-                  hasMedia: true
-                };
-              }
-              return { hasMedia: false };
-            }
-          });
-
-          if (results && results[0] && results[0].result && results[0].result.hasMedia) {
-            mediaInfo = {
-              title: tab.title,
-              currentTime: results[0].result.currentTime,
-              duration: results[0].result.duration,
-              isPaused: results[0].result.isPaused,
-              hasTimeInfo: true
-            };
-            activeTabId = tab.id;
-          } else {
-            // Tab has audio but we can't inject script (e.g., chrome:// pages)
-            mediaInfo = {
-              title: tab.title,
-              hasTimeInfo: false,
-              isPaused: false
-            };
-            activeTabId = tab.id;
-          }
-        } catch (err) {
-          // Can't inject script into this tab
-          mediaInfo = {
-            title: tab.title,
-            hasTimeInfo: false,
-            isPaused: false
-          };
-          activeTabId = tab.id;
-        }
-      } else {
-        // No audible tabs
+      if (!audibleTabs.length) {
         mediaInfo = null;
         activeTabId = null;
+        currentIndex = 0;
+        return;
       }
+
+      let index = -1;
+      if (targetTabId) {
+        index = audibleTabs.findIndex(tab => tab.id === targetTabId);
+      }
+      if (index === -1 && activeTabId) {
+        index = audibleTabs.findIndex(tab => tab.id === activeTabId);
+      }
+      if (index === -1) {
+        index = 0;
+      }
+
+      const tab = audibleTabs[index];
+      activeTabId = tab.id;
+      currentIndex = index;
+
+      const host = (() => {
+        try {
+          return new URL(tab.url).hostname;
+        } catch {
+          return tab.url;
+        }
+      })();
+
+      try {
+        const results = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: () => {
+            const video = document.querySelector('video');
+            const audio = document.querySelector('audio');
+            const media = video || audio;
+
+            if (media) {
+              const currentTime = Math.floor(media.currentTime);
+              const duration = Math.floor(media.duration);
+              const minutes = Math.floor(currentTime / 60);
+              const seconds = currentTime % 60;
+              const totalMinutes = Math.floor(duration / 60);
+              const totalSeconds = duration % 60;
+
+              return {
+                isPaused: media.paused,
+                currentTime: `${minutes}:${seconds.toString().padStart(2, '0')}`,
+                duration: `${totalMinutes}:${totalSeconds.toString().padStart(2, '0')}`,
+                hasMedia: true
+              };
+            }
+            return { hasMedia: false };
+          }
+        });
+
+        if (results && results[0]?.result?.hasMedia) {
+          mediaInfo = {
+            title: tab.title,
+            host,
+            currentTime: results[0].result.currentTime,
+            duration: results[0].result.duration,
+            isPaused: results[0].result.isPaused,
+            hasTimeInfo: true
+          };
+          return;
+        }
+      } catch (err) {
+        // fall through to basic info below
+      }
+
+      mediaInfo = {
+        title: tab.title,
+        host,
+        hasTimeInfo: false,
+        isPaused: false
+      };
     } catch (error) {
       console.error('Error updating media info:', error);
       mediaInfo = null;
       activeTabId = null;
+      audibleTabs = [];
+      currentIndex = 0;
     }
   }
 
@@ -105,11 +130,19 @@
         }
       });
 
-      // Update immediately after toggle
-      setTimeout(updateMediaInfo, 100);
+      setTimeout(updateMediaInfo, 150);
     } catch (error) {
       console.error('Error toggling playback:', error);
     }
+  }
+
+  function selectRelative(offset) {
+    if (!audibleTabs.length) return;
+    const nextIndex = (currentIndex + offset + audibleTabs.length) % audibleTabs.length;
+    const targetId = audibleTabs[nextIndex].id;
+    activeTabId = targetId;
+    currentIndex = nextIndex;
+    updateMediaInfo({ targetTabId: targetId });
   }
 
   onMount(() => {
@@ -139,36 +172,48 @@
 </script>
 
 <div class="media-widget">
-  <button
-    class="media-control-btn"
-    class:disabled={!mediaInfo}
-    on:click={togglePlayback}
-    title={mediaInfo ? (mediaInfo.isPaused ? 'Play' : 'Pause') : 'No media to control'}
-    disabled={!mediaInfo}
-  >
-    {#if mediaInfo}
-      {#if mediaInfo.isPaused}
-        <!-- Play icon -->
+  <div class="media-controls">
+    <button class="media-nav" title="Previous source" on:click={() => selectRelative(-1)} disabled={!mediaInfo || audibleTabs.length <= 1}>
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 16.811c0 .864-.933 1.405-1.683.977l-7.108-4.062a1.125 1.125 0 010-1.953l7.108-4.062A1.125 1.125 0 0121 8.688v8.123zM11.25 16.811c0 .864-.933 1.405-1.683.977l-7.108-4.062a1.125 1.125 0 010-1.953L9.567 7.71a1.125 1.125 0 011.683.977v8.123z" />
+      </svg>
+    </button>
+
+    <button
+      class="media-control-btn"
+      class:disabled={!mediaInfo}
+      on:click={togglePlayback}
+      title={mediaInfo ? (mediaInfo.isPaused ? 'Play' : 'Pause') : 'No media to control'}
+      disabled={!mediaInfo}
+    >
+      {#if mediaInfo}
+        {#if mediaInfo.isPaused}
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+        {:else}
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5" />
+          </svg>
+        {/if}
+      {:else}
         <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
         </svg>
-      {:else}
-        <!-- Pause icon -->
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5" />
-        </svg>
       {/if}
-    {:else}
-      <!-- Disabled state icon -->
+    </button>
+
+    <button class="media-nav" title="Next source" on:click={() => selectRelative(1)} disabled={!mediaInfo || audibleTabs.length <= 1}>
       <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.688c0-.864.933-1.405 1.683-.977l7.108 4.062a1.125 1.125 0 010 1.953l-7.108 4.062A1.125 1.125 0 013 16.81V8.688zM12.75 8.688c0-.864.933-1.405 1.683-.977l7.108 4.062a1.125 1.125 0 010 1.953l-7.108 4.062a1.125 1.125 0 01-1.683-.977V8.688z" />
       </svg>
-    {/if}
-  </button>
+    </button>
+  </div>
 
   {#if mediaInfo}
     <div class="media-info">
       <div class="media-title">{mediaInfo.title}</div>
+      <div class="media-host">{mediaInfo.host}</div>
       <div class="media-time">
         {#if mediaInfo.hasTimeInfo}
           {mediaInfo.currentTime} / {mediaInfo.duration}
@@ -193,6 +238,40 @@
     height: 100%;
     justify-content: center;
     text-align: center;
+  }
+
+  .media-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .media-nav {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.08);
+    color: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+
+  .media-nav:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .media-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .media-nav:hover:not(:disabled) {
+    transform: translateY(-1px);
   }
 
   .media-control-btn {
@@ -253,6 +332,11 @@
     line-height: 1.3;
   }
 
+  .media-host {
+    font-size: 11px;
+    color: #666;
+  }
+
   .media-time {
     color: #666;
     font-size: 12px;
@@ -268,6 +352,10 @@
     color: #e0e0e0;
   }
 
+  :global(body[data-theme="dark"]) .media-host {
+    color: #bbb;
+  }
+
   :global(body[data-theme="dark"]) .media-time {
     color: #999;
   }
@@ -276,8 +364,17 @@
     color: #777;
   }
 
+  :global(body[data-theme="dark"]) .media-nav {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ddd;
+  }
+
   :global(body[data-theme="glass"]) .media-title {
     color: #fff;
+  }
+
+  :global(body[data-theme="glass"]) .media-host {
+    color: rgba(255, 255, 255, 0.75);
   }
 
   :global(body[data-theme="glass"]) .media-time {
@@ -286,5 +383,10 @@
 
   :global(body[data-theme="glass"]) .media-info.empty {
     color: rgba(255, 255, 255, 0.6);
+  }
+
+  :global(body[data-theme="glass"]) .media-nav {
+    background: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.9);
   }
 </style>

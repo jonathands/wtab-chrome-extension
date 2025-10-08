@@ -49,6 +49,7 @@ neo_tab/
 - **Photo Album**: Digital photo frame with slideshow
 - **Media Control**: Control playback of audio/video in browser tabs
 - **Open Tabs Counter**: Live count of open tabs
+- **Exchange Rates**: Auto-refreshing currency dashboard powered by Coinbase
 
 ### Customization
 - **Themes**: Light, Dark, Glass

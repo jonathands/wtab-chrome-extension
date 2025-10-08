@@ -4,22 +4,25 @@ Neo Tab is a Chrome new tab extension that brings a touch of Google inspiration 
 
 ## Highlights
 
-- **Widget-Driven Layout**: Drag, resize, and customize widgets anywhere on the canvas. Snap-to-grid is available for the tidy-at-heart.
-- **Gorgeous backgrounds**: Choose random imagery, your own photos, solid colours, or gradient presets to match your mood.
+- **Widget-Driven Layout**: Drag, resize, hide frames, and snap widgets to a grid. Widgets now carry a z-index—click any card to bring it to the front.
+- **Layout snapshots**: Save named layouts, restore them later, or delete them from Settings → Debug & Maintenance.
+- **Search everywhere**: Quick Search supports Google, ChatGPT, and custom providers via a lightweight settings modal—buttons use provider icons for typo-free searches.
+- **Gorgeous backgrounds**: Choose random imagery, your own photos, solid colours, or gradient presets—background swaps now respect your selection even if older random fetches finish later.
+- **Hide-frame polish**: Frame-free widgets auto-center their content, keep media controls solid, and add subtle accent glows so floating layouts stay legible on any photo.
 - **Quick theme controls**: Switch between Light, Dark, or Glass themes, pick an accent colour, and fine-tune the font.
-- **One-click exports**: Download your settings or widget layout from the maintenance tab so you can back up or migrate your workspace.
+- **One-click exports**: Download your settings or widget layout, or reset everything from the maintenance tab.
 
-## Available Widgets
-
-- **Notes** – Jot ideas with colour & font tweaks.
-- **Todo List** – Track tasks and completion dates with Todo/Done tabs.
-- **Bookmarks** – A theme-aware grid of favourite links.
-- **Photo Album** – Full-canvas slideshow or tiled gallery for your images.
-- **Media Control** – Play/Pause audible tabs without leaving the page.
-- **Open Tabs Counter** – See how many tabs are open and export their URLs.
-- **Exchange Rates** – Live currency dashboard powered by Coinbase.
-- **Weather** – Current conditions using Open-Meteo with geo or manual location.
-- **RSS Reader** – Tabbed feeds for all your favourite sources.
+- **Available Widgets**
+  - **Notes** – Jot ideas with colour & font tweaks and optional frame hiding.
+  - **Todo List** – Track tasks with Todo/Done tabs and quick completion toggles.
+  - **Bookmarks** – Theme-aware shortcuts laid out in a clean grid.
+  - **Photo Album** – Switch between slideshow and grid modes, add photos inline, click any image to open in full-screen lightbox with next/prev navigation and keyboard shortcuts.
+  - **Media Control** – See and control audio/video across audible tabs, jump to the playing tab, or cycle sources with keyboard shortcuts.
+  - **Quick Search** – Search across multiple providers (Google, DuckDuckGo, ChatGPT, Bing, YouTube, GitHub) with icon-only buttons and easy provider switching.
+  - **Open Tabs Counter** – Displays your open-tab count and exports every URL as JSON.
+- **Exchange Rates** – Live dashboard backed by Coinbase with 40+ built-in currencies (fiat + crypto), custom currency support, selectable base, and auto-refresh intervals.
+  - **Weather** – Current conditions plus a multi-day forecast using Open-Meteo with automatic or manual locations.
+  - **RSS Reader** – Tabbed feeds, per-feed refreshing, and timestamped updates.
 
 ## Quick Start
 
@@ -34,6 +37,12 @@ Load the generated `dist/` folder as an unpacked extension via `chrome://extensi
 
 - `npm run dev` – Vite dev server with hot reload.
 - `npm run build` – Production build (used for the extension bundle).
+
+### Helpful Gestures & Tips
+
+- **Right-click menu**: Right-click the canvas to open the Add Widget menu at the cursor and drop widgets where you need them.
+- **Frame hiding**: Use the widget menu to hide the frame—on hover you’ll still see the floating menu button for quick access.
+- **Keyboard**: Many widgets listen for numeric shortcuts—press `1`–`9` (or `Q` for the 10th slot) inside the Add Widget menu, and use Enter across search and todos so you can fly without a mouse.
 
 ## Design Philosophy
 

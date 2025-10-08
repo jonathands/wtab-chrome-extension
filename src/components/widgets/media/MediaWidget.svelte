@@ -1,5 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
+  import { updateWidget } from '../../../lib/stores/widgets.js';
+  import Icon from '../../ui/Icon.svelte';
 
   export let widget;
 
@@ -19,7 +21,9 @@
       audibleTabs = audible.map(tab => ({
         id: tab.id,
         title: tab.title,
-        url: tab.url
+        url: tab.url,
+        favIconUrl: tab.favIconUrl,
+        windowId: tab.windowId
       }));
 
       if (!audibleTabs.length) {
@@ -52,6 +56,15 @@
         }
       })();
 
+      const baseInfo = {
+        title: tab.title,
+        host,
+        url: tab.url,
+        favIconUrl: tab.favIconUrl,
+        index,
+        total: audibleTabs.length
+      };
+
       try {
         const results = await chrome.scripting.executeScript({
           target: { tabId: tab.id },
@@ -81,8 +94,7 @@
 
         if (results && results[0]?.result?.hasMedia) {
           mediaInfo = {
-            title: tab.title,
-            host,
+            ...baseInfo,
             currentTime: results[0].result.currentTime,
             duration: results[0].result.duration,
             isPaused: results[0].result.isPaused,
@@ -95,8 +107,7 @@
       }
 
       mediaInfo = {
-        title: tab.title,
-        host,
+        ...baseInfo,
         hasTimeInfo: false,
         isPaused: false
       };
@@ -145,6 +156,25 @@
     updateMediaInfo({ targetTabId: targetId });
   }
 
+  async function focusActiveTab() {
+    if (!activeTabId) return;
+
+    try {
+      const activeTab = audibleTabs[currentIndex];
+      await chrome.tabs.update(activeTabId, { active: true });
+
+      if (activeTab?.windowId !== undefined && chrome.windows?.update) {
+        try {
+          await chrome.windows.update(activeTab.windowId, { focused: true });
+        } catch (windowError) {
+          console.warn('Unable to focus window for media tab:', windowError);
+        }
+      }
+    } catch (error) {
+      console.error('Error focusing media tab:', error);
+    }
+  }
+
   onMount(() => {
     const defaultUpdates = {};
     if (widget.data.hideTitle === undefined) {
@@ -174,9 +204,7 @@
 <div class="media-widget">
   <div class="media-controls">
     <button class="media-nav" title="Previous source" on:click={() => selectRelative(-1)} disabled={!mediaInfo || audibleTabs.length <= 1}>
-      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21 16.811c0 .864-.933 1.405-1.683.977l-7.108-4.062a1.125 1.125 0 010-1.953l7.108-4.062A1.125 1.125 0 0121 8.688v8.123zM11.25 16.811c0 .864-.933 1.405-1.683.977l-7.108-4.062a1.125 1.125 0 010-1.953L9.567 7.71a1.125 1.125 0 011.683.977v8.123z" />
-      </svg>
+      <Icon name="backward" size={18} />
     </button>
 
     <button
@@ -186,34 +214,28 @@
       title={mediaInfo ? (mediaInfo.isPaused ? 'Play' : 'Pause') : 'No media to control'}
       disabled={!mediaInfo}
     >
-      {#if mediaInfo}
-        {#if mediaInfo.isPaused}
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-          </svg>
-        {:else}
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5" />
-          </svg>
-        {/if}
-      {:else}
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-        </svg>
-      {/if}
+      <Icon name={mediaInfo && !mediaInfo.isPaused ? 'pause' : 'play'} size={22} />
     </button>
 
     <button class="media-nav" title="Next source" on:click={() => selectRelative(1)} disabled={!mediaInfo || audibleTabs.length <= 1}>
-      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.688c0-.864.933-1.405 1.683-.977l7.108 4.062a1.125 1.125 0 010 1.953l-7.108 4.062A1.125 1.125 0 013 16.81V8.688zM12.75 8.688c0-.864.933-1.405 1.683-.977l7.108 4.062a1.125 1.125 0 010 1.953l-7.108 4.062a1.125 1.125 0 01-1.683-.977V8.688z" />
-      </svg>
+      <Icon name="forward" size={18} />
     </button>
   </div>
 
   {#if mediaInfo}
     <div class="media-info">
       <div class="media-title">{mediaInfo.title}</div>
-      <div class="media-host">{mediaInfo.host}</div>
+      <div class="media-source">
+        {#if mediaInfo.favIconUrl}
+          <img class="media-favicon" src={mediaInfo.favIconUrl} alt="" aria-hidden="true" />
+        {/if}
+        <button class="media-host" type="button" on:click={focusActiveTab} title="Open tab">
+          {mediaInfo.host}
+        </button>
+        {#if mediaInfo.total > 1}
+          <span class="media-count">{mediaInfo.index + 1} / {mediaInfo.total}</span>
+        {/if}
+      </div>
       <div class="media-time">
         {#if mediaInfo.hasTimeInfo}
           {mediaInfo.currentTime} / {mediaInfo.duration}
@@ -251,8 +273,8 @@
     height: 36px;
     border-radius: 50%;
     border: none;
-    background: rgba(0, 0, 0, 0.08);
-    color: #333;
+    background: rgba(0, 0, 0, 0.03);
+    color: rgba(0, 0, 0, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -265,11 +287,6 @@
     cursor: default;
   }
 
-  .media-nav svg {
-    width: 18px;
-    height: 18px;
-  }
-
   .media-nav:hover:not(:disabled) {
     transform: translateY(-1px);
   }
@@ -279,33 +296,28 @@
     height: 46px;
     border-radius: 50%;
     border: none;
-    background: var(--accent-color);
-    color: white;
+    background: color-mix(in srgb, var(--accent-color) 30%, transparent);
+    color: color-mix(in srgb, var(--accent-color) 80%, white);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: transform 0.2s, background 0.2s, opacity 0.2s;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
-  }
-
-  .media-control-btn svg {
-    width: 22px;
-    height: 22px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   }
 
   .media-control-btn:hover:not(:disabled) {
     transform: scale(1.08);
-    background: color-mix(in srgb, var(--accent-color) 85%, black);
+    background: color-mix(in srgb, var(--accent-color) 40%, transparent);
   }
 
   .media-control-btn:disabled,
   .media-control-btn.disabled {
     cursor: default;
-    opacity: 0.6;
+    opacity: 0.4;
     transform: none;
-    background: rgba(255, 255, 255, 0.2);
-    color: rgba(0, 0, 0, 0.35);
+    background: rgba(0, 0, 0, 0.05);
+    color: rgba(0, 0, 0, 0.25);
   }
 
   .media-info {
@@ -332,9 +344,38 @@
     line-height: 1.3;
   }
 
+  .media-source {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .media-favicon {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.05);
+  }
+
   .media-host {
     font-size: 11px;
     color: #666;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .media-host:hover {
+    color: #444;
+  }
+
+  .media-count {
+    font-size: 10px;
+    color: #888;
   }
 
   .media-time {
@@ -353,11 +394,15 @@
   }
 
   :global(body[data-theme="dark"]) .media-host {
-    color: #bbb;
+    color: #ccc;
   }
 
   :global(body[data-theme="dark"]) .media-time {
     color: #999;
+  }
+
+  :global(body[data-theme="dark"]) .media-count {
+    color: #aaa;
   }
 
   :global(body[data-theme="dark"]) .media-info.empty {
@@ -365,8 +410,19 @@
   }
 
   :global(body[data-theme="dark"]) .media-nav {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ddd;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  :global(body[data-theme="dark"]) .media-control-btn {
+    background: color-mix(in srgb, var(--accent-color) 30%, transparent);
+    color: color-mix(in srgb, var(--accent-color) 70%, white);
+  }
+
+  :global(body[data-theme="dark"]) .media-control-btn:disabled,
+  :global(body[data-theme="dark"]) .media-control-btn.disabled {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.3);
   }
 
   :global(body[data-theme="glass"]) .media-title {
@@ -374,11 +430,15 @@
   }
 
   :global(body[data-theme="glass"]) .media-host {
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.85);
   }
 
   :global(body[data-theme="glass"]) .media-time {
     color: rgba(255, 255, 255, 0.8);
+  }
+
+  :global(body[data-theme="glass"]) .media-count {
+    color: rgba(255, 255, 255, 0.7);
   }
 
   :global(body[data-theme="glass"]) .media-info.empty {
@@ -386,7 +446,96 @@
   }
 
   :global(body[data-theme="glass"]) .media-nav {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  :global(body[data-theme="glass"]) .media-control-btn {
+    background: color-mix(in srgb, var(--accent-color) 30%, transparent);
+    color: color-mix(in srgb, var(--accent-color) 60%, white);
+  }
+
+  :global(body[data-theme="glass"]) .media-control-btn:disabled,
+  :global(body[data-theme="glass"]) .media-control-btn.disabled {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  /* Hide frame mode - make buttons more visible */
+  :global(.widget.hide-frame) .media-control-btn {
+    background: var(--accent-color);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    opacity: 1;
+  }
+
+  :global(.widget.hide-frame) .media-control-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent-color) 90%, black 10%);
+  }
+
+  :global(.widget.hide-frame) .media-control-btn:disabled,
+  :global(.widget.hide-frame) .media-control-btn.disabled {
+    background: color-mix(in srgb, var(--accent-color) 45%, black 55%);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  :global(.widget.hide-frame) .media-info.empty,
+  :global(.widget.hide-frame) .media-empty-label {
+    color: color-mix(in srgb, #ffffff 85%, var(--accent-color) 15%);
+    text-shadow:
+      0 0 6px color-mix(in srgb, var(--accent-color) 25%, #000000 75%),
+      0 0 18px color-mix(in srgb, var(--accent-color) 45%, #000000 55%);
+    letter-spacing: 0.4px;
+  }
+
+  :global(body[data-theme="dark"] .widget.hide-frame) .media-info.empty,
+  :global(body[data-theme="dark"] .widget.hide-frame) .media-empty-label,
+  :global(body[data-theme="glass"] .widget.hide-frame) .media-info.empty,
+  :global(body[data-theme="glass"] .widget.hide-frame) .media-empty-label {
+    color: color-mix(in srgb, #ffffff 90%, var(--accent-color) 10%);
+  }
+
+  :global(.widget.hide-frame) .media-nav {
+    background: rgba(0, 0, 0, 0.4);
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  :global(.widget.hide-frame) .media-nav:disabled {
+    opacity: 0.5;
+  }
+
+  :global(body[data-theme="dark"] .widget.hide-frame) .media-control-btn {
+    background: var(--accent-color);
+    color: white;
+  }
+
+  :global(body[data-theme="dark"] .widget.hide-frame) .media-control-btn:disabled,
+  :global(body[data-theme="dark"] .widget.hide-frame) .media-control-btn.disabled {
+    background: color-mix(in srgb, var(--accent-color) 55%, black 45%);
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(body[data-theme="dark"] .widget.hide-frame) .media-nav {
     background: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  :global(body[data-theme="glass"] .widget.hide-frame) .media-control-btn {
+    background: var(--accent-color);
+    color: white;
+    backdrop-filter: blur(10px);
+  }
+
+  :global(body[data-theme="glass"] .widget.hide-frame) .media-control-btn:disabled,
+  :global(body[data-theme="glass"] .widget.hide-frame) .media-control-btn.disabled {
+    background: color-mix(in srgb, var(--accent-color) 55%, black 45%);
+    color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+  }
+
+  :global(body[data-theme="glass"] .widget.hide-frame) .media-nav {
+    background: rgba(255, 255, 255, 0.35);
     color: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
   }
 </style>

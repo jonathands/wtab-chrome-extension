@@ -2,9 +2,18 @@
   import { createEventDispatcher, onMount, onDestroy } from 'svelte';
   import { createWidget } from '../../lib/stores/widgets.js';
 
+  export let position = null;
+  export let spawnPosition = null;
+
   const dispatch = createEventDispatcher();
 
   const widgetTypes = [
+    {
+      type: 'search',
+      title: 'Quick Search',
+      desc: 'Google or ChatGPT',
+      icon: 'M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z'
+    },
     {
       type: 'note',
       title: 'Note',
@@ -61,14 +70,58 @@
     }
   ];
 
+  function clampPosition(x, y) {
+    if (typeof window === 'undefined') return { x, y };
+    const dropdownWidth = 260;
+    const dropdownHeight = widgetTypes.length * 60;
+    const maxX = window.innerWidth - dropdownWidth - 10;
+    const maxY = window.innerHeight - dropdownHeight - 10;
+    return {
+      x: Math.max(10, Math.min(x, maxX)),
+      y: Math.max(10, Math.min(y, maxY))
+    };
+  }
+
+  $: fixedPosition = position ? clampPosition(position.x, position.y) : null;
+
+  const widgetSizeDefaults = {
+    search: { width: 360, height: 140 }
+  };
+
+  function getWidgetDefaults(type) {
+    const defaults = widgetSizeDefaults[type] || {};
+    return {
+      width: defaults.width || 300,
+      height: defaults.height || 250
+    };
+  }
+
   function handleSelect(type) {
-    createWidget(type);
+    if (spawnPosition) {
+      const { x, y } = spawnPosition;
+      const defaults = getWidgetDefaults(type);
+      const desiredX = Math.max(0, x - defaults.width / 2);
+      const desiredY = Math.max(0, y - defaults.height / 2);
+      createWidget(type, { x: desiredX, y: desiredY, width: defaults.width, height: defaults.height });
+    } else {
+      const defaults = getWidgetDefaults(type);
+      createWidget(type, defaults);
+    }
+    dispatch('select', { type });
     dispatch('close');
   }
 
   function handleKeyPress(e) {
-    const index = parseInt(e.key, 10) - 1;
-    if (!Number.isNaN(index) && widgetTypes[index]) {
+    const key = e.key.toLowerCase();
+    let index = -1;
+
+    if (key >= '1' && key <= '9') {
+      index = Number(key) - 1;
+    } else if (key === 'q') {
+      index = 9; // Map Q to the 10th widget shortcut
+    }
+
+    if (index >= 0 && widgetTypes[index]) {
       handleSelect(widgetTypes[index].type);
     }
   }
@@ -82,7 +135,11 @@
   });
 </script>
 
-<div class="add-widget-dropdown" on:click|stopPropagation>
+<div
+  class="add-widget-dropdown"
+  class:contextual={!!fixedPosition}
+  style={fixedPosition ? `top: ${fixedPosition.y}px; left: ${fixedPosition.x}px;` : ''}
+  on:click|stopPropagation>
   {#each widgetTypes as item, index}
     <div class="add-widget-item" on:click={() => handleSelect(item.type)}>
       <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -109,6 +166,12 @@
     min-width: 200px;
     z-index: 10000;
     backdrop-filter: blur(20px);
+  }
+
+  .add-widget-dropdown.contextual {
+    position: fixed;
+    top: unset;
+    left: unset;
   }
 
   .add-widget-item {
@@ -198,25 +261,26 @@
   }
 
   :global(body[data-theme="glass"]) .add-widget-dropdown {
-    background: rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(20px);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: var(--glass-surface-strong);
+    backdrop-filter: blur(22px);
+    border-color: var(--glass-border-strong);
+    color: rgba(245, 248, 255, 0.95);
   }
 
   :global(body[data-theme="glass"]) .add-widget-item {
-    border-bottom-color: rgba(255, 255, 255, 0.2);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
   }
 
   :global(body[data-theme="glass"]) .add-widget-item:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
   }
 
   :global(body[data-theme="glass"]) .add-widget-text-title {
-    color: #fff;
+    color: inherit;
   }
 
   :global(body[data-theme="glass"]) .add-widget-text-desc {
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--glass-muted);
   }
 
   :global(body[data-theme="dark"]) .widget-number {
@@ -225,7 +289,7 @@
   }
 
   :global(body[data-theme="glass"]) .widget-number {
-    background: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(245, 248, 255, 0.85);
   }
 </style>

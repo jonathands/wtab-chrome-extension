@@ -38,6 +38,12 @@ const gradientMap = GRADIENT_PRESETS.reduce((acc, gradient) => {
 }, {});
 
 let lastBackgroundSignature = null;
+let activeBackgroundRequestId = 0;
+
+// Reset signature to force reapply on next call
+export function resetBackgroundCache() {
+  lastBackgroundSignature = null;
+}
 
 // URL validation and normalization
 export function isValidUrl(string) {
@@ -79,18 +85,25 @@ export function getTodayDate() {
 }
 
 // Load random background
-export function loadRandomBackground(category) {
+export function loadRandomBackground(category, requestId = activeBackgroundRequestId) {
   try {
     const seed = category + Date.now();
     const imageUrl = `https://picsum.photos/seed/${seed}/1920/1080`;
 
     const img = new Image();
     img.onload = () => {
-      document.body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), url(${imageUrl})`;
-      document.body.style.backgroundColor = '#000';
+      if (requestId !== activeBackgroundRequestId) return;
+      const body = document.body;
+      if (!body) return;
+      body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), url(${imageUrl})`;
+      body.style.backgroundColor = '#000';
     };
     img.onerror = () => {
-      document.body.style.backgroundColor = '#1a1a1a';
+      if (requestId !== activeBackgroundRequestId) return;
+      const body = document.body;
+      if (!body) return;
+      body.style.backgroundImage = 'none';
+      body.style.backgroundColor = '#1a1a1a';
     };
     img.src = imageUrl;
   } catch (error) {
@@ -99,18 +112,25 @@ export function loadRandomBackground(category) {
 }
 
 // Load custom background URL
-export function loadBackgroundUrl(url) {
+export function loadBackgroundUrl(url, requestId = activeBackgroundRequestId) {
   if (!url) return;
 
   try {
     const img = new Image();
     img.onload = () => {
-      document.body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), url(${url})`;
-      document.body.style.backgroundColor = '#000';
+      if (requestId !== activeBackgroundRequestId) return;
+      const body = document.body;
+      if (!body) return;
+      body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), url(${url})`;
+      body.style.backgroundColor = '#000';
     };
     img.onerror = () => {
       console.error('Failed to load custom background');
-      document.body.style.backgroundColor = '#1a1a1a';
+      if (requestId !== activeBackgroundRequestId) return;
+      const body = document.body;
+      if (!body) return;
+      body.style.backgroundImage = 'none';
+      body.style.backgroundColor = '#1a1a1a';
     };
     img.src = url;
   } catch (error) {
@@ -123,16 +143,25 @@ export function applyBackground({
   color = '#0d0d0d',
   gradient = 'sunset',
   category = 'nature',
-  url = ''
+  url = '',
+  force = false
 } = {}) {
-  const signature = `${mode}|${color}|${gradient}|${category}|${url}`;
-  if (signature === lastBackgroundSignature) {
+  // For random mode, include timestamp in signature so it always applies
+  const timestamp = mode === 'random' ? Date.now() : '';
+  const signature = `${mode}|${color}|${gradient}|${category}|${url}|${timestamp}`;
+
+  // Check if we should skip (only for non-random modes)
+  if (!force && signature === lastBackgroundSignature) {
     return;
   }
   lastBackgroundSignature = signature;
 
+  activeBackgroundRequestId += 1;
+  const requestId = activeBackgroundRequestId;
   const body = document.body;
   if (!body) return;
+
+  body.dataset.backgroundMode = mode;
 
   switch (mode) {
     case 'solid': {
@@ -148,15 +177,15 @@ export function applyBackground({
     }
     case 'customImage': {
       if (url) {
-        loadBackgroundUrl(url);
+        loadBackgroundUrl(url, requestId);
       } else {
-        loadRandomBackground(category);
+        loadRandomBackground(category, requestId);
       }
       break;
     }
     case 'random':
     default: {
-      loadRandomBackground(category);
+      loadRandomBackground(category, requestId);
       break;
     }
   }

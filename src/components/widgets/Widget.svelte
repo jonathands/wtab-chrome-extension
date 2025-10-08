@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { deleteWidget, updateWidget } from '../../lib/stores/widgets.js';
+  import { deleteWidget, updateWidget, bumpWidgetZ } from '../../lib/stores/widgets.js';
   import Swal from 'sweetalert2';
 
   import NoteWidget from './note/NoteWidget.svelte';
@@ -12,7 +12,9 @@
   import CurrencyWidget from './currency/CurrencyWidget.svelte';
   import WeatherWidget from './weather/WeatherWidget.svelte';
   import RssWidget from './rss/RssWidget.svelte';
+  import SearchWidget from './search/SearchWidget.svelte';
   import WidgetMenu from '../ui/WidgetMenu.svelte';
+  import Icon from '../ui/Icon.svelte';
   import { snapToGrid } from '../../lib/stores/settings.js';
 
   export let widget;
@@ -24,6 +26,7 @@
   let resizing = false;
   let dragOffset = { x: 0, y: 0 };
   let resizeStart = { x: 0, y: 0, width: 0, height: 0 };
+  let componentRef;
 
   const gridSize = 5;
 
@@ -34,11 +37,30 @@
   function handleDragStart(e) {
     if (e.target.closest('.widget-menu-btn') || e.target.closest('.widget-close')) return;
 
+    bumpWidgetZ(widget.id);
+
     dragging = true;
     dragOffset = {
       x: e.clientX - widget.x,
       y: e.clientY - widget.y
     };
+  }
+
+  function handleHideFrameMouseDown(e) {
+    if (!widget.data.hideFrame) return;
+    if (e.button !== 0) return;
+    if (e.target.closest('.widget-menu-btn') || e.target.closest('.widget-dropdown')) return;
+    const relativeY = e.clientY - widget.y;
+    if (relativeY > 32) return;
+    handleDragStart(e);
+  }
+
+  function handleWidgetMouseDown(e) {
+    if (e.button !== 0) return;
+    bumpWidgetZ(widget.id);
+    if (widget.data.hideFrame) {
+      handleHideFrameMouseDown(e);
+    }
   }
 
   function handleDrag(e) {
@@ -96,6 +118,9 @@
   }
 
   function toggleMenu() {
+    if (!showMenu) {
+      bumpWidgetZ(widget.id);
+    }
     showMenu = !showMenu;
   }
 
@@ -104,6 +129,21 @@
   }
 
   function handleMenuAction(event) {
+    closeMenu();
+  }
+
+  function handleOpenSearchSettings() {
+    closeMenu();
+    componentRef?.openSettings?.();
+  }
+
+  function handleOpenCurrencySettings() {
+    closeMenu();
+    componentRef?.openSettings?.();
+  }
+
+  function handleRefreshCurrency() {
+    componentRef?.refresh?.();
     closeMenu();
   }
 
@@ -120,7 +160,8 @@
     tabcounter: TabCounterWidget,
     currency: CurrencyWidget,
     weather: WeatherWidget,
-    rss: RssWidget
+    rss: RssWidget,
+    search: SearchWidget
   };
 
   const addItemConfig = {
@@ -148,6 +189,12 @@
     });
   }
 
+  function toggleCollapse() {
+    updateWidget(widget.id, {
+      data: { ...widget.data, collapsed: !widget.data.collapsed }
+    });
+  }
+
   $: Component = componentMap[widget.type];
 
   $: if ($snapToGrid && !dragging && !resizing) {
@@ -172,21 +219,46 @@
   on:mouseup={dragging ? handleDragEnd : resizing ? handleResizeEnd : null}
 />
 
-<div
+  <div
   class="widget"
   class:hide-title={widget.data.hideTitle}
   class:hide-frame={widget.data.hideFrame}
-  style="left: {widget.x}px; top: {widget.y}px; width: {widget.width}px; height: {widget.height}px;"
+  class:collapsed={widget.data.collapsed}
+  class:dragging={dragging}
+  style={`left: ${widget.x}px; top: ${widget.y}px; width: ${widget.width}px; ${widget.data.hideFrame ? '' : widget.data.collapsed ? '' : `height: ${widget.height}px;`} z-index: ${widget.z ?? 1};`}
+  on:mousedown={handleWidgetMouseDown}
 >
-  <div class="widget-header" on:mousedown={handleDragStart}>
-    <div class="widget-title">{widget.data.title || 'Widget'}</div>
-    <div class="widget-header-actions">
-      {#if widget.type === 'photo'}
-        <button
-          class="widget-header-icon"
-          title={widget.data.slideshowMode ? 'Switch to Grid' : 'Switch to Slideshow'}
-          on:click|stopPropagation={handlePhotoModeToggle}
-        >
+  {#if widget.data.hideFrame}
+    <button
+      class="widget-menu-fab"
+      class:menu-open={showMenu}
+      aria-label="Open widget menu"
+      aria-expanded={showMenu}
+      on:click={toggleMenu}
+    >
+      ⋯
+    </button>
+  {:else}
+    <div class="widget-header" on:mousedown={handleDragStart}>
+      <div class="widget-title">{widget.data.title || 'Widget'}</div>
+      <div class="widget-header-actions">
+        {#if !widget.data.hideTitle}
+          <button
+            class="widget-collapse-btn"
+            type="button"
+            title={widget.data.collapsed ? 'Expand widget' : 'Collapse widget'}
+            aria-label={widget.data.collapsed ? 'Expand widget' : 'Collapse widget'}
+            on:click|stopPropagation={toggleCollapse}
+          >
+            <Icon name={widget.data.collapsed ? 'chevron-down' : 'chevron-up'} size={16} />
+          </button>
+        {/if}
+        {#if widget.type === 'photo'}
+          <button
+            class="widget-header-icon"
+            title={widget.data.slideshowMode ? 'Switch to Grid' : 'Switch to Slideshow'}
+            on:click|stopPropagation={handlePhotoModeToggle}
+          >
           {#if widget.data.slideshowMode}
             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
@@ -197,12 +269,12 @@
             </svg>
           {/if}
         </button>
-      {:else if widget.type === 'currency'}
-        <button class="widget-header-icon" title="Refresh now" on:click|stopPropagation={() => widget.component?.refresh?.() }>
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
-          </svg>
+        {:else if widget.type === 'currency'}
+          <button class="widget-header-icon" title="Refresh now" on:click|stopPropagation={() => widget.component?.refresh?.() }>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
+            </svg>
         </button>
         <button class="widget-header-icon" title="Exchange settings" on:click|stopPropagation={() => widget.component?.openSettings?.() }>
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
@@ -210,12 +282,12 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </button>
-      {:else if widget.type === 'weather'}
-        <button class="widget-header-icon" title="Refresh weather" on:click|stopPropagation={() => widget.component?.refresh?.() }>
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
-          </svg>
+        {:else if widget.type === 'weather'}
+          <button class="widget-header-icon" title="Refresh weather" on:click|stopPropagation={() => widget.component?.refresh?.() }>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
+            </svg>
         </button>
         <button class="widget-header-icon" title="Weather settings" on:click|stopPropagation={() => widget.component?.openSettings?.() }>
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
@@ -223,27 +295,47 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
           </svg>
         </button>
-      {/if}
-      {#if addItemConfig[widget.type]}
-        <button class="widget-header-add" on:click|stopPropagation={handleHeaderAdd} title={addItemConfig[widget.type].title}>
-          +
-        </button>
-      {/if}
-      <button class="widget-menu-btn" on:click={toggleMenu}>⋯</button>
-      {#if showMenu}
-        <WidgetMenu {widget} on:action={handleMenuAction} on:close={closeMenu} />
-      {/if}
-      <button class="widget-close" on:click={handleDelete}>×</button>
+        {/if}
+        {#if addItemConfig[widget.type]}
+          <button class="widget-header-add" on:click|stopPropagation={handleHeaderAdd} title={addItemConfig[widget.type].title}>
+            +
+          </button>
+        {/if}
+        <button class="widget-menu-btn" on:click={toggleMenu} aria-label="Open widget menu" aria-expanded={showMenu}>⋯</button>
+        <button class="widget-close" on:click={handleDelete}>×</button>
+      </div>
     </div>
-  </div>
+  {/if}
 
-  <div class="widget-content" class:no-padding={noPaddingWidgets.has(widget.type)}>
-    {#if Component}
-      <svelte:component this={Component} {widget} on:openAddItem={handleOpenAddItem} />
-    {/if}
-  </div>
+  {#if showMenu}
+    <div class="widget-menu-wrapper" class:hidden-frame={widget.data.hideFrame}>
+      <WidgetMenu
+        {widget}
+        on:action={handleMenuAction}
+        on:close={closeMenu}
+        on:openSearchSettings={handleOpenSearchSettings}
+        on:openCurrencySettings={handleOpenCurrencySettings}
+        on:refreshCurrency={handleRefreshCurrency}
+      />
+    </div>
+  {/if}
 
-  <div class="widget-resizer" on:mousedown={handleResizeStart}></div>
+  {#if !widget.data.collapsed}
+    <div class="widget-content" class:no-padding={noPaddingWidgets.has(widget.type) || widget.data.hideFrame} class:no-overflow={widget.type === 'note'}>
+      {#if Component}
+        <svelte:component
+          this={Component}
+          bind:this={componentRef}
+          {widget}
+          on:openAddItem={handleOpenAddItem}
+        />
+      {/if}
+    </div>
+  {/if}
+
+  {#if !widget.data.hideFrame}
+    <div class="widget-resizer" on:mousedown={handleResizeStart}></div>
+  {/if}
 </div>
 
 <style>
@@ -262,6 +354,68 @@
   .widget.hide-frame {
     background: transparent;
     box-shadow: none;
+    border: none;
+    backdrop-filter: none;
+    border-radius: 0;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .widget.collapsed {
+    height: auto !important;
+    min-height: 0;
+  }
+
+  .widget.collapsed .widget-resizer {
+    display: none;
+  }
+
+  .widget.hide-frame.dragging {
+    border: 2px dashed rgba(255, 255, 255, 0.5) !important;
+    border-radius: 8px;
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.1) !important;
+  }
+
+  .widget-menu-fab {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.9);
+    transition: opacity 0.2s, transform 0.2s, background 0.2s;
+    cursor: pointer;
+    z-index: 10;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  .widget.hide-frame:hover .widget-menu-fab,
+  .widget.hide-frame .widget-menu-fab:focus-visible,
+  .widget.hide-frame .widget-menu-fab.menu-open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+
+  .widget-menu-fab:hover {
+    background: rgba(0, 0, 0, 0.85);
+    border-color: rgba(255, 255, 255, 0.3);
   }
 
   .widget-header {
@@ -276,16 +430,6 @@
     position: relative;
     z-index: 1;
     flex-shrink: 0;
-  }
-
-  .widget.hide-frame .widget-header {
-    background: rgba(0, 0, 0, 0.03);
-    padding: 5px;
-    backdrop-filter: blur(5px);
-  }
-
-  .widget.hide-frame:hover .widget-header {
-    background: rgba(0, 0, 0, 0.08);
   }
 
   .widget-title {
@@ -309,6 +453,34 @@
     gap: 5px;
     align-items: center;
     position: relative;
+  }
+
+  .widget-collapse-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: rgba(0, 0, 0, 0.06);
+    color: #444;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s, transform 0.2s, background 0.2s, color 0.2s;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .widget-header:hover .widget-collapse-btn,
+  .widget-collapse-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .widget-collapse-btn:hover,
+  .widget-collapse-btn:focus-visible {
+    transform: translateY(-1px);
+    background: rgba(0, 0, 0, 0.12);
   }
 
   .widget-header-icon {
@@ -384,14 +556,38 @@
     min-height: 0;
   }
 
+  /* Allow text selection within widget content */
+  .widget-content :global(*) {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+  }
+
   .widget-content.no-padding {
     padding: 0;
   }
 
-  .widget.hide-frame .widget-content {
-    background: transparent;
-    padding: 0;
+  .widget-content.no-overflow {
+    overflow: hidden;
   }
+
+  .widget.hide-frame .widget-content {
+    background: transparent !important;
+    padding: 0;
+    border-radius: 0;
+    overflow: visible;
+    height: auto;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+    gap: 0;
+  }
+
 
   .widget-resizer {
     position: absolute;
@@ -406,6 +602,23 @@
 
   .widget.hide-frame .widget-resizer {
     display: none;
+  }
+
+  .widget-menu-wrapper {
+    position: absolute;
+    top: 46px;
+    right: 10px;
+    z-index: 1000;
+  }
+
+  .widget-menu-wrapper :global(.widget-dropdown) {
+    top: 0;
+    right: 0;
+  }
+
+  .widget-menu-wrapper.hidden-frame {
+    top: 48px;
+    right: 12px;
   }
 
   /* Theme support */
@@ -430,50 +643,112 @@
     color: #e0e0e0;
   }
 
-  :global(body[data-theme="dark"]) .widget.hide-frame .widget-header {
-    background: rgba(255, 255, 255, 0.05);
+  :global(body[data-theme="dark"]) .widget-collapse-btn {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.1);
+    color: #e0e0e0;
   }
 
-  :global(body[data-theme="dark"]) .widget.hide-frame:hover .widget-header {
-    background: rgba(255, 255, 255, 0.1);
+  :global(body[data-theme="dark"]) .widget-collapse-btn:hover,
+  :global(body[data-theme="dark"]) .widget-collapse-btn:focus-visible {
+    background: rgba(255, 255, 255, 0.18);
   }
+
+  :global(body[data-theme="dark"]) .widget-menu-fab {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  :global(body[data-theme="dark"]) .widget-menu-fab:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
 
   :global(body[data-theme="glass"]) .widget {
-    background: rgba(255, 255, 255, 0.15);
-    backdrop-filter: blur(20px);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--glass-surface-strong);
+    backdrop-filter: blur(22px);
+    color: rgba(245, 248, 255, 0.95);
+    border: 1px solid var(--glass-border);
   }
 
   :global(body[data-theme="glass"]) .widget-header {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
   }
 
   :global(body[data-theme="glass"]) .widget-title {
-    color: #fff;
+    color: inherit;
   }
 
   :global(body[data-theme="glass"]) .widget-menu-btn {
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(240, 243, 255, 0.8);
   }
 
   :global(body[data-theme="glass"]) .widget-menu-btn:hover {
-    color: #fff;
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  :global(body[data-theme="glass"]) .widget-menu-fab {
+    background: var(--glass-surface-strong);
+    color: rgba(245, 248, 255, 0.95);
+    border-color: var(--glass-border-strong);
+    backdrop-filter: blur(26px);
+  }
+
+  :global(body[data-theme="glass"]) .widget-menu-fab:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: var(--glass-border-strong);
+  }
+
+  :global(body[data-theme="glass"]) .widget-collapse-btn {
+    border-color: var(--glass-border);
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(245, 248, 255, 0.95);
+  }
+
+  :global(body[data-theme="glass"]) .widget-collapse-btn:hover,
+  :global(body[data-theme="glass"]) .widget-collapse-btn:focus-visible {
+    background: rgba(255, 255, 255, 0.24);
   }
 
   :global(body[data-theme="glass"]) .widget-close {
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(240, 243, 255, 0.75);
   }
 
   :global(body[data-theme="glass"]) .widget-close:hover {
-    color: #fff;
+    color: rgba(255, 255, 255, 0.95);
   }
 
-  :global(body[data-theme="glass"]) .widget.hide-frame .widget-header {
-    background: rgba(255, 255, 255, 0.1);
+  /* Ensure hide-frame transparency overrides theme-specific styles */
+  :global(body[data-theme="dark"]) .widget.hide-frame {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    backdrop-filter: none !important;
   }
 
-  :global(body[data-theme="glass"]) .widget.hide-frame:hover .widget-header {
-    background: rgba(255, 255, 255, 0.2);
+  :global(body[data-theme="glass"]) .widget.hide-frame {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    backdrop-filter: none !important;
   }
+
+  :global(body[data-theme="dark"]) .widget.hide-frame .widget-content,
+  :global(body[data-theme="glass"]) .widget.hide-frame .widget-content {
+    background: transparent !important;
+  }
+
+  :global(body[data-theme="dark"]) .widget.hide-frame.dragging {
+    border: 2px dashed rgba(255, 255, 255, 0.6) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  :global(body[data-theme="glass"]) .widget.hide-frame.dragging {
+    border: 2px dashed rgba(255, 255, 255, 0.7) !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
 </style>

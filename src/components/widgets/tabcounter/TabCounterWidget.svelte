@@ -64,38 +64,38 @@ if (!widget.data.title) widget.data.title = 'Open Tabs Counter';
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 30px;
+    padding: 18px 20px;
     text-align: center;
-    gap: 15px;
+    gap: 10px;
   }
 
   .tab-count-number {
-    font-size: 54px;
+    font-size: 48px;
     font-weight: bold;
     color: var(--accent-color);
     line-height: 1;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
   .tab-count-label {
-    font-size: 16px;
+    font-size: 14px;
     color: #666;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
   }
 
   .export-btn {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
+    gap: 6px;
+    padding: 8px 16px;
     background: var(--accent-color);
     color: white;
     border: none;
     border-radius: 8px;
     cursor: pointer;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 13px;
     transition: opacity 0.2s;
   }
 
@@ -106,5 +106,18 @@ if (!widget.data.title) widget.data.title = 'Open Tabs Counter';
   .export-btn svg {
     width: 18px;
     height: 18px;
+  }
+
+  :global(.widget.hide-frame) .tab-count-label {
+    color: color-mix(in srgb, #ffffff 80%, var(--accent-color) 20%);
+    text-shadow:
+      0 0 6px color-mix(in srgb, var(--accent-color) 25%, #000000 75%),
+      0 0 18px color-mix(in srgb, var(--accent-color) 45%, #000000 55%);
+    letter-spacing: 1px;
+  }
+
+  :global(body[data-theme="dark"] .widget.hide-frame) .tab-count-label,
+  :global(body[data-theme="glass"] .widget.hide-frame) .tab-count-label {
+    color: color-mix(in srgb, #ffffff 88%, var(--accent-color) 12%);
   }
 </style>

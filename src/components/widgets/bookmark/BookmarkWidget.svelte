@@ -40,6 +40,7 @@
     background: #f9f9f9;
     border-radius: 8px;
     overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
   .bookmark-link {
@@ -55,6 +56,7 @@
     text-decoration: none;
     color: #333;
     padding: 8px;
+    gap: 6px;
   }
 
   .bookmark-favicon {
@@ -75,7 +77,7 @@
     position: absolute;
     top: 4px;
     right: 4px;
-    background: rgba(255,255,255,0.9);
+    background: rgba(255, 255, 255, 0.9);
     border: none;
     color: #f44336;
     cursor: pointer;
@@ -83,11 +85,51 @@
     height: 20px;
     border-radius: 50%;
     display: none;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
   }
 
   .bookmark-item:hover .bookmark-delete {
     display: flex;
-    align-items: center;
-    justify-content: center;
+  }
+
+  /* Dark theme */
+  :global(body[data-theme="dark"]) .bookmark-item {
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  :global(body[data-theme="dark"]) .bookmark-link {
+    color: #f0f0f0;
+  }
+
+  :global(body[data-theme="dark"]) .bookmark-name {
+    color: #e0e0e0;
+  }
+
+  :global(body[data-theme="dark"]) .bookmark-delete {
+    background: rgba(0, 0, 0, 0.5);
+    color: #ff7777;
+  }
+
+  /* Glass theme */
+  :global(body[data-theme="glass"]) .bookmark-item {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(12px);
+  }
+
+  :global(body[data-theme="glass"]) .bookmark-link {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  :global(body[data-theme="glass"]) .bookmark-name {
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  :global(body[data-theme="glass"]) .bookmark-delete {
+    background: rgba(0, 0, 0, 0.35);
+    color: rgba(255, 255, 255, 0.9);
   }
 </style>

@@ -10,6 +10,7 @@
   import MediaWidget from './media/MediaWidget.svelte';
   import TabCounterWidget from './tabcounter/TabCounterWidget.svelte';
   import CurrencyWidget from './currency/CurrencyWidget.svelte';
+  import WeatherWidget from './weather/WeatherWidget.svelte';
   import WidgetMenu from '../ui/WidgetMenu.svelte';
   import { snapToGrid } from '../../lib/stores/settings.js';
 
@@ -116,7 +117,8 @@
     photo: PhotoWidget,
     media: MediaWidget,
     tabcounter: TabCounterWidget,
-    currency: CurrencyWidget
+    currency: CurrencyWidget,
+    weather: WeatherWidget
   };
 
   const addItemConfig = {

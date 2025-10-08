@@ -50,6 +50,7 @@ neo_tab/
 - **Media Control**: Control playback of audio/video in browser tabs
 - **Open Tabs Counter**: Live count of open tabs
 - **Exchange Rates**: Auto-refreshing currency dashboard powered by Coinbase
+- **Weather**: Current conditions with device or manual location via Open-Meteo
 
 ### Customization
 - **Themes**: Light, Dark, Glass

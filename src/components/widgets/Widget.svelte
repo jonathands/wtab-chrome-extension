@@ -195,6 +195,32 @@
             </svg>
           {/if}
         </button>
+      {:else if widget.type === 'currency'}
+        <button class="widget-header-icon" title="Refresh now" on:click|stopPropagation={() => widget.component?.refresh?.() }>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
+          </svg>
+        </button>
+        <button class="widget-header-icon" title="Exchange settings" on:click|stopPropagation={() => widget.component?.openSettings?.() }>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3a1.5 1.5 0 00-1.473 1.224l-.153.917a1.5 1.5 0 01-1.046 1.18l-.862.258a1.5 1.5 0 00-.948 1.948L5.7 9.9a1.5 1.5 0 010 1.2l-.432 1.073a1.5 1.5 0 00.948 1.948l.862.258a1.5 1.5 0 011.046 1.18l.153.917A1.5 1.5 0 009.75 21h4.5a1.5 1.5 0 001.473-1.224l.153-.917a1.5 1.5 0 011.046-1.18l.862-.258a1.5 1.5 0 00.948-1.948L18.3 11.1a1.5 1.5 0 010-1.2l.432-1.073a1.5 1.5 0 00-.948-1.948l-.862-.258a1.5 1.5 0 01-1.046-1.18l-.153-.917A1.5 1.5 0 0014.25 3h-4.5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      {:else if widget.type === 'weather'}
+        <button class="widget-header-icon" title="Refresh weather" on:click|stopPropagation={() => widget.component?.refresh?.() }>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
+          </svg>
+        </button>
+        <button class="widget-header-icon" title="Weather settings" on:click|stopPropagation={() => widget.component?.openSettings?.() }>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h3a1.5 1.5 0 011.5 1.5v.75a2.25 2.25 0 01-2.25 2.25h-3A2.25 2.25 0 018.25 8.25V8a2 2 0 012-2zm0 12h3a1.5 1.5 0 001.5-1.5v-.75a2.25 2.25 0 00-2.25-2.25h-3A2.25 2.25 0 007.5 15.75V16a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
+          </svg>
+        </button>
       {/if}
       {#if addItemConfig[widget.type]}
         <button class="widget-header-add" on:click|stopPropagation={handleHeaderAdd} title={addItemConfig[widget.type].title}>

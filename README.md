@@ -19,6 +19,7 @@ Neo Tab is a Chrome new tab extension that brings a touch of Google inspiration 
 - **Open Tabs Counter** – See how many tabs are open and export their URLs.
 - **Exchange Rates** – Live currency dashboard powered by Coinbase.
 - **Weather** – Current conditions using Open-Meteo with geo or manual location.
+- **RSS Reader** – Tabbed feeds for all your favourite sources.
 
 ## Quick Start
 

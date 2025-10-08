@@ -52,6 +52,12 @@
       title: 'Weather',
       desc: 'Forecast with auto refresh',
       icon: 'M3 15a4 4 0 014-4h.26A5.5 5.5 0 0112.5 6a5.5 5.5 0 015.21 3.78A4 4 0 0120 17H7a4 4 0 01-4-4z'
+    },
+    {
+      type: 'rss',
+      title: 'RSS Reader',
+      desc: 'Keep up with your feeds',
+      icon: 'M4 19a2 2 0 11-2-2 2 2 0 012 2zm0-8a10 10 0 0110 10h-2A8 8 0 004 11zm0-6a16 16 0 0116 16h-2A14 14 0 004 5z'
     }
   ];
 

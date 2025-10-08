@@ -1,22 +1,35 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { updateWidget } from '../../../lib/stores/widgets.js';
+  import CurrencySettingsModal from './CurrencySettingsModal.svelte';
 
   export let widget;
 
   const DEFAULT_TARGETS = ['EUR', 'GBP', 'JPY', 'CAD', 'BTC', 'ETH'];
   const BASE_OPTIONS = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'BTC'];
+  const CURRENCY_INFO = {
+    USD: { symbol: '$', label: 'US Dollar' },
+    EUR: { symbol: '€', label: 'Euro' },
+    GBP: { symbol: '£', label: 'British Pound' },
+    JPY: { symbol: '¥', label: 'Japanese Yen' },
+    CAD: { symbol: 'C$', label: 'Canadian Dollar' },
+    AUD: { symbol: 'A$', label: 'Australian Dollar' },
+    BTC: { symbol: '₿', label: 'Bitcoin' },
+    ETH: { symbol: 'Ξ', label: 'Ethereum' }
+  };
 
   if (!widget.data.title) widget.data.title = 'Exchange Rates';
   if (!widget.data.baseCurrency) widget.data.baseCurrency = 'USD';
   if (!widget.data.targets) widget.data.targets = DEFAULT_TARGETS;
   if (!widget.data.refreshMinutes || widget.data.refreshMinutes < 1) widget.data.refreshMinutes = 5;
   if (!widget.data.rates) widget.data.rates = {};
+  if (!widget.data.previousRates) widget.data.previousRates = {};
   if (!widget.data.lastUpdated) widget.data.lastUpdated = null;
 
   let isLoading = false;
   let error = null;
   let refreshTimer;
+  let showSettings = false;
 
   async function loadRates() {
     isLoading = true;
@@ -40,6 +53,7 @@
       updateWidget(widget.id, {
         data: {
           ...widget.data,
+          previousRates: widget.data.rates || {},
           rates: filtered,
           lastUpdated: new Date().toISOString()
         }
@@ -50,21 +64,6 @@
     } finally {
       isLoading = false;
     }
-  }
-
-  function updateBaseCurrency(event) {
-    const base = event.target.value;
-    updateWidget(widget.id, {
-      data: { ...widget.data, baseCurrency: base }
-    });
-    loadRates();
-  }
-
-  function updateRefreshMinutes(event) {
-    const minutes = Math.max(1, parseInt(event.target.value, 10) || 1);
-    updateWidget(widget.id, {
-      data: { ...widget.data, refreshMinutes: minutes }
-    });
   }
 
   function scheduleRefresh() {
@@ -97,40 +96,72 @@
     return numeric.toPrecision(4);
   }
 
+  function getCurrencyLabel(code) {
+    const info = CURRENCY_INFO[code] || {};
+    return info.symbol ? `${info.symbol} ${code}` : code;
+  }
+
+  function describeBase(code) {
+    const info = CURRENCY_INFO[code];
+    if (!info) return code;
+    return `${info.label} (${info.symbol})`;
+  }
+
+  function rateDirection(code) {
+    const current = Number(widget.data.rates?.[code]);
+    const previous = Number(widget.data.previousRates?.[code]);
+    if (!current || !previous || Number.isNaN(current) || Number.isNaN(previous)) return 'same';
+    if (Math.abs(current - previous) < Number.EPSILON * 5) return 'same';
+    return current > previous ? 'up' : 'down';
+  }
+
+  function toggleSettings() {
+    showSettings = true;
+  }
+
+  function handleSettingsSave(event) {
+    const { baseCurrency, refreshMinutes } = event.detail;
+    showSettings = false;
+    updateWidget(widget.id, {
+      data: {
+        ...widget.data,
+        baseCurrency,
+        refreshMinutes: Math.max(1, refreshMinutes)
+      }
+    });
+    loadRates();
+    scheduleRefresh();
+  }
+
+  function handleSettingsCancel() {
+    showSettings = false;
+  }
+
   $: lastUpdatedDisplay = widget.data.lastUpdated
     ? new Date(widget.data.lastUpdated).toLocaleTimeString()
     : '—';
 </script>
 
 <div class="currency-widget">
-  <div class="widget-controls">
-    <label>
-      Base
-      <select bind:value={widget.data.baseCurrency} on:change={updateBaseCurrency}>
-        {#each BASE_OPTIONS as option}
-          <option value={option}>{option}</option>
-        {/each}
-      </select>
-    </label>
-
-    <label>
-      Refresh (min)
-      <input
-        type="number"
-        min="1"
-        max="120"
-        value={widget.data.refreshMinutes}
-        on:change={updateRefreshMinutes}
-      />
-    </label>
-
-    <button class="refresh-btn" on:click={loadRates} disabled={isLoading}>
-      {#if isLoading}
-        Loading…
-      {:else}
-        Refresh
-      {/if}
-    </button>
+  <div class="header-row">
+    <div class="base-info">
+      <span class="base-chip">Base: {describeBase(widget.data.baseCurrency)}</span>
+      <span class="timestamp">Last update {lastUpdatedDisplay}</span>
+    </div>
+    <div class="icon-buttons">
+      <button class="icon-btn" title="Refresh now" on:click={loadRates} disabled={isLoading}>
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
+        </svg>
+      </button>
+      <button class="icon-btn" title="Settings" on:click={toggleSettings}>
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3a1.5 1.5 0 00-1.473 1.224l-.153.917a1.5 1.5 0 01-1.046 1.18l-.862.258a1.5 1.5 0 00-.948 1.948L5.7 9.9a1.5 1.5 0 010 1.2l-.432 1.073a1.5 1.5 0 00.948 1.948l.862.258a1.5 1.5 0 011.046 1.18l.153.917A1.5 1.5 0 009.75 21h4.5a1.5 1.5 0 001.473-1.224l.153-.917a1.5 1.5 0 011.046-1.18l.862-.258a1.5 1.5 0 00.948-1.948L18.3 11.1a1.5 1.5 0 010-1.2l.432-1.073a1.5 1.5 0 00-.948-1.948l-.862-.258a1.5 1.5 0 01-1.046-1.18l-.153-.917A1.5 1.5 0 0014.25 3h-4.5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+    </div>
   </div>
 
   {#if error}
@@ -140,77 +171,111 @@
   <div class="rates-grid">
     {#each widget.data.targets as symbol}
       <div class="rate-card">
-        <div class="rate-symbol">{symbol}</div>
+        <div class="rate-header">
+          <span class="rate-code">{symbol}</span>
+          <span class={`rate-indicator ${rateDirection(symbol)}`}>
+            {#if rateDirection(symbol) === 'up'}
+              ▲
+            {:else if rateDirection(symbol) === 'down'}
+              ▼
+            {:else}
+              •
+            {/if}
+          </span>
+        </div>
+        <div class="rate-symbol">{getCurrencyLabel(symbol)}</div>
         <div class="rate-value">{formatRate(widget.data.rates[symbol])}</div>
       </div>
     {/each}
   </div>
 
-  <div class="footer">
-    <span>Last update: {lastUpdatedDisplay}</span>
-    <span>Source: Coinbase</span>
-  </div>
+  {#if showSettings}
+    <CurrencySettingsModal
+      baseCurrency={widget.data.baseCurrency}
+      refreshMinutes={widget.data.refreshMinutes}
+      options={BASE_OPTIONS}
+      on:save={handleSettingsSave}
+      on:cancel={handleSettingsCancel}
+    />
+  {/if}
 </div>
 
 <style>
   .currency-widget {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 16px;
     height: 100%;
   }
 
-  .widget-controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  .header-row {
+    display: flex;
+    justify-content: space-between;
     gap: 12px;
-    align-items: end;
+    align-items: flex-start;
   }
 
-  label {
+  .base-info {
     display: flex;
     flex-direction: column;
+    gap: 4px;
+  }
+
+  .base-chip {
+    display: inline-flex;
+    align-items: center;
     gap: 6px;
+    padding: 6px 10px;
+    border-radius: 18px;
+    background: rgba(0, 0, 0, 0.06);
     font-size: 12px;
     font-weight: 600;
-    color: #555;
+    color: #333;
   }
 
-  select,
-  input[type="number"] {
-    width: 100%;
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    font-size: 13px;
-    background: rgba(255, 255, 255, 0.85);
+  .timestamp {
+    font-size: 11px;
+    color: #777;
   }
 
-  .refresh-btn {
-    padding: 10px 14px;
-    border-radius: 8px;
+  .icon-buttons {
+    display: flex;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
     border: none;
-    background: var(--accent-color);
-    color: white;
-    font-weight: 600;
+    background: rgba(0, 0, 0, 0.08);
+    color: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: transform 0.2s, opacity 0.2s;
   }
 
-  .refresh-btn:hover:enabled {
-    transform: translateY(-1px);
-    opacity: 0.9;
+  .icon-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 
-  .refresh-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
+  .icon-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
   }
 
   .rates-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 14px;
     flex: 1;
     overflow-y: auto;
     padding-right: 4px;
@@ -220,31 +285,51 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 12px;
-    border-radius: 10px;
+    padding: 14px;
+    border-radius: 12px;
     background: rgba(0, 0, 0, 0.04);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
+  .rate-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .rate-code {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #444;
+  }
+
+  .rate-indicator {
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .rate-indicator.up {
+    color: #1fa37a;
+  }
+
+  .rate-indicator.down {
+    color: #e53935;
+  }
+
+  .rate-indicator.same {
+    color: #999;
+  }
+
   .rate-symbol {
     font-size: 12px;
-    font-weight: 600;
     color: #666;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
   }
 
   .rate-value {
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 600;
     color: #222;
-  }
-
-  .footer {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #777;
   }
 
   .error {
@@ -255,15 +340,18 @@
     font-size: 12px;
   }
 
-  :global(body[data-theme="dark"]) label {
-    color: #ccc;
+  :global(body[data-theme="dark"]) .base-chip {
+    background: rgba(255, 255, 255, 0.08);
+    color: #eee;
   }
 
-  :global(body[data-theme="dark"]) select,
-  :global(body[data-theme="dark"]) input[type="number"] {
-    background: rgba(40, 40, 40, 0.9);
-    border-color: rgba(255, 255, 255, 0.15);
-    color: #e0e0e0;
+  :global(body[data-theme="dark"]) .timestamp {
+    color: #999;
+  }
+
+  :global(body[data-theme="dark"]) .icon-btn {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ddd;
   }
 
   :global(body[data-theme="dark"]) .rate-card {
@@ -271,35 +359,47 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
+  :global(body[data-theme="dark"]) .rate-code,
+  :global(body[data-theme="dark"]) .rate-symbol,
   :global(body[data-theme="dark"]) .rate-value {
-    color: #f5f5f5;
+    color: #f2f2f2;
   }
 
-  :global(body[data-theme="dark"]) .footer {
-    color: #999;
+  :global(body[data-theme="dark"]) .rate-indicator.same {
+    color: #bbb;
   }
 
-  :global(body[data-theme="glass"]) select,
-  :global(body[data-theme="glass"]) input[type="number"] {
+  :global(body[data-theme="glass"]) .base-chip {
     background: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #fff;
-  }
-
-  :global(body[data-theme="glass"]) .rate-card {
-    background: rgba(255, 255, 255, 0.18);
     color: rgba(255, 255, 255, 0.95);
   }
 
-  :global(body[data-theme="glass"]) .rate-symbol {
+  :global(body[data-theme="glass"]) .timestamp {
     color: rgba(255, 255, 255, 0.75);
   }
 
+  :global(body[data-theme="glass"]) .icon-btn {
+    background: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  :global(body[data-theme="glass"]) .rate-card {
+    background: rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+  }
+
+  :global(body[data-theme="glass"]) .rate-symbol,
   :global(body[data-theme="glass"]) .rate-value {
     color: #fff;
   }
 
-  :global(body[data-theme="glass"]) .footer {
-    color: rgba(255, 255, 255, 0.75);
+  :global(body[data-theme="glass"]) .rate-indicator.same {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  :global(body[data-theme="glass"]) .error {
+    background: rgba(255, 80, 80, 0.25);
+    color: #ffdada;
   }
 </style>

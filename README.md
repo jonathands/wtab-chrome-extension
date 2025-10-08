@@ -1,230 +1,43 @@
-# Neo Tab - Svelte Chrome Extension
+# Neo Tab — A Productive Start Page
 
-A customizable new tab replacement built with Svelte, featuring widgets for notes, todos, bookmarks, photos, media control, and more.
+Neo Tab is a Chrome new tab extension that brings a touch of Google inspiration to your start page while staying laser-focused on productivity. Drop in the widgets you care about—notes, todos, bookmarks, photos, weather, exchange rates, and more—and build a dashboard that meets you where you work.
 
-## Project Structure
+## Highlights
 
-```
-neo_tab/
-├── src/
-│   ├── components/
-│   │   ├── layout/
-│   │   │   ├── TopBar.svelte          # Top navigation bar
-│   │   │   └── WidgetContainer.svelte # Container for all widgets
-│   │   ├── ui/
-│   │   │   ├── AddWidgetDropdown.svelte  # Widget selection menu
-│   │   │   ├── SettingsModal.svelte      # Settings modal
-│   │   │   ├── WidgetMenu.svelte         # Widget context menu
-│   │   │   └── AddItemModal.svelte       # Modal for adding items
-│   │   └── widgets/
-│   │       ├── Widget.svelte              # Base widget wrapper
-│   │       ├── note/NoteWidget.svelte     # Note taking widget
-│   │       ├── todo/TodoWidget.svelte     # Todo list widget
-│   │       ├── bookmark/BookmarkWidget.svelte  # Bookmarks widget
-│   │       ├── photo/PhotoWidget.svelte   # Photo album widget
-│   │       ├── media/MediaWidget.svelte   # Media control widget
-│   │       └── tabcounter/TabCounterWidget.svelte  # Tab counter
-│   ├── lib/
-│   │   ├── stores/
-│   │   │   ├── settings.js    # Global settings store
-│   │   │   └── widgets.js     # Widgets state management
-│   │   └── utils/
-│   │       ├── fontConfig.js  # Font configuration
-│   │       └── helpers.js     # Utility functions
-│   ├── App.svelte     # Main app component
-│   └── main.js        # Entry point
-├── index.html         # HTML template
-├── manifest.json      # Chrome extension manifest
-├── vite.config.js     # Vite configuration
-└── package.json       # Project dependencies
+- **Widget-Driven Layout**: Drag, resize, and customize widgets anywhere on the canvas. Snap-to-grid is available for the tidy-at-heart.
+- **Gorgeous backgrounds**: Choose random imagery, your own photos, solid colours, or gradient presets to match your mood.
+- **Quick theme controls**: Switch between Light, Dark, or Glass themes, pick an accent colour, and fine-tune the font.
+- **One-click exports**: Download your settings or widget layout from the maintenance tab so you can back up or migrate your workspace.
 
+## Available Widgets
+
+- **Notes** – Jot ideas with colour & font tweaks.
+- **Todo List** – Track tasks and completion dates with Todo/Done tabs.
+- **Bookmarks** – A theme-aware grid of favourite links.
+- **Photo Album** – Full-canvas slideshow or tiled gallery for your images.
+- **Media Control** – Play/Pause audible tabs without leaving the page.
+- **Open Tabs Counter** – See how many tabs are open and export their URLs.
+- **Exchange Rates** – Live currency dashboard powered by Coinbase.
+- **Weather** – Current conditions using Open-Meteo with geo or manual location.
+
+## Quick Start
+
+```bash
+npm install
+npm run build
 ```
 
-## Features
-
-### Widgets
-- **Notes**: Customizable color and font, drag-and-drop positioning
-- **Todo List**: Tasks with dates, completion tracking
-- **Bookmarks**: Grid layout with favicons
-- **Photo Album**: Digital photo frame with slideshow
-- **Media Control**: Control playback of audio/video in browser tabs
-- **Open Tabs Counter**: Live count of open tabs
-- **Exchange Rates**: Auto-refreshing currency dashboard powered by Coinbase
-- **Weather**: Current conditions with device or manual location via Open-Meteo
-
-### Customization
-- **Themes**: Light, Dark, Glass
-- **Accent Colors**: 7 different accent colors
-- **Fonts**: Multiple font families with Google Fonts integration
-- **Backgrounds**: Random photo categories, custom images, solid colours, or gradient presets
-- **Layout Tools**: Optional grid overlay with 5×5 snap-to-grid alignment
-
-### Widget Features
-- Drag-and-drop positioning
-- Resizable widgets
-- Rename widgets
-- Hide title/frame
-- Per-widget customization (colors, fonts for notes)
-
-## Installation
-
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-2. **Build the extension**:
-
-   For development (with source maps):
-   ```bash
-   npm run build:debug
-   ```
-
-   For production (optimized):
-   ```bash
-   npm run build:release
-   ```
-
-   For continuous development:
-   ```bash
-   npm run dev
-   ```
-
-   Or watch mode:
-   ```bash
-   npm run watch
-   ```
-
-3. **Load in Chrome**:
-   - Open `chrome://extensions/`
-   - Enable "Developer mode"
-   - Click "Load unpacked"
-   - Select the `dist` folder from this project
+Load the generated `dist/` folder as an unpacked extension via `chrome://extensions` and make Neo Tab your new tab page.
 
 ## Development
 
-### Run Development Server
-```bash
-npm run dev
-```
+- `npm run dev` – Vite dev server with hot reload.
+- `npm run build` – Production build (used for the extension bundle).
 
-This starts Vite dev server with HMR (Hot Module Replacement). Changes to Svelte components will update instantly.
+## Design Philosophy
 
-### Build Scripts
+Neo Tab keeps the spirit of a clean Google landing page, but replaces the search box with tools that help you start the day quickly. It’s designed to be glanceable, themeable, and easy to tweak without ever leaving the browser.
 
-- `npm run dev` - Start development server with HMR
-- `npm run build` - Build for production
-- `npm run build:debug` - Build with source maps for debugging
-- `npm run build:release` - Build optimized for release
-- `npm run watch` - Build in watch mode (rebuilds on file changes)
-- `npm run preview` - Preview production build
+## Licensing
 
-### Adding New Widgets
-
-1. Create widget component in `src/components/widgets/[widget-name]/[WidgetName].svelte`
-2. Add widget to `componentMap` in `src/components/widgets/Widget.svelte`
-3. Add widget type to `widgetTypes` in `src/components/ui/AddWidgetDropdown.svelte`
-4. Implement widget-specific logic and styling
-
-Example widget structure:
-```svelte
-<script>
-  import { updateWidget } from '../../../lib/stores/widgets.js';
-  export let widget;
-
-  // Initialize widget data
-  if (!widget.data.title) widget.data.title = 'My Widget';
-</script>
-
-<div class="my-widget">
-  <!-- Widget content -->
-</div>
-
-<style>
-  .my-widget {
-    /* Widget styles */
-  }
-</style>
-```
-
-## Architecture
-
-### State Management
-- **Svelte Stores**: Reactive state management for widgets and settings
-- **Chrome Storage API**: Persistent storage synced across devices
-
-### Component Hierarchy
-```
-App.svelte
-├── TopBar.svelte
-│   └── AddWidgetDropdown.svelte
-├── WidgetContainer.svelte
-│   └── Widget.svelte (for each widget)
-│       ├── WidgetMenu.svelte
-│       └── [Specific Widget Component]
-├── SettingsModal.svelte
-└── AddItemModal.svelte
-```
-
-### Performance Considerations
-- **Lazy Loading**: Widget components are only loaded when needed
-- **Efficient Updates**: Svelte's reactivity ensures minimal DOM updates
-- **Store Subscriptions**: Cleaned up automatically by Svelte
-- **Event Delegation**: Used for dynamic content (dropdowns, menus)
-- **Interval Cleanup**: `onDestroy` hooks clean up timers and intervals
-
-### Chrome Extension APIs Used
-- `chrome.storage.sync`: Store widgets and settings
-- `chrome.tabs`: Query tabs for media control and tab counter
-- `chrome.scripting`: Inject scripts to control media playback
-
-## Theming
-
-Themes are applied using CSS custom properties and data attributes on the body element:
-
-```css
-body[data-theme="dark"] { /* Dark theme styles */ }
-body[data-theme="glass"] { /* Glass theme styles */ }
-body[data-accent="blue"] { --accent-color: #2196F3; }
-```
-
-## Browser Compatibility
-
-- Chrome/Chromium-based browsers with Manifest V3 support
-- Requires Chrome 88+
-
-## License
-
-MIT
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-## Troubleshooting
-
-### Extension not loading
-- Make sure you've run `npm run build` first
-- Check that you're loading the `dist` folder, not the root folder
-- Check the Chrome extension console for errors
-
-### HMR not working
-- Restart the dev server
-- Reload the extension in Chrome
-
-### Widgets not persisting
-- Check Chrome storage quota
-- Check browser console for storage errors
-
-## Future Enhancements
-
-- [ ] Import/export widget configurations
-- [ ] Widget templates
-- [ ] More widget types (weather, calendar, etc.)
-- [ ] Custom widget backgrounds
-- [ ] Widget grouping/tabs
-- [ ] Keyboard shortcuts for widgets
+MIT License — feel free to remix Neo Tab into your own perfect start page.

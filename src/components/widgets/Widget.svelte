@@ -125,7 +125,7 @@
     photo: { type: 'photo', title: 'Add Photo' }
   };
 
-  const noPaddingWidgets = new Set(['note', 'photo']);
+  const noPaddingWidgets = new Set(['note']);
 
   function handleHeaderAdd() {
     const config = addItemConfig[widget.type];

@@ -181,6 +181,7 @@
     gap: 4px;
     overflow-y: auto;
     flex: 1;
+    padding: 0;
   }
 
   .photo-grid-item {
@@ -227,7 +228,7 @@
     position: relative;
     flex: 1;
     background: #000;
-    border-radius: 8px;
+    border-radius: 0;
     overflow: hidden;
   }
 

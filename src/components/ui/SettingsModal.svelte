@@ -31,6 +31,53 @@
   let localBgGradient = $backgroundGradient || gradientOptions[0]?.id || 'sunset';
   let localSnapToGrid = $snapToGrid;
 
+  function getSettingsSnapshot() {
+    let snapshot = {};
+    theme.subscribe(v => snapshot.theme = v)();
+    accentColor.subscribe(v => snapshot.accentColor = v)();
+    fontFamily.subscribe(v => snapshot.fontFamily = v)();
+    backgroundCategory.subscribe(v => snapshot.backgroundCategory = v)();
+    backgroundUrl.subscribe(v => snapshot.backgroundUrl = v)();
+    backgroundMode.subscribe(v => snapshot.backgroundMode = v)();
+    backgroundColor.subscribe(v => snapshot.backgroundColor = v)();
+    backgroundGradient.subscribe(v => snapshot.backgroundGradient = v)();
+    snapToGrid.subscribe(v => snapshot.snapToGrid = v)();
+    showButtons.subscribe(v => snapshot.showButtons = v)();
+    return snapshot;
+  }
+
+  function getWidgetsSnapshot() {
+    let value;
+    widgets.subscribe(w => value = w)();
+    return value || [];
+  }
+
+  function downloadJson(filename, data) {
+    try {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to export file', err);
+    }
+  }
+
+  function handleExportSettings() {
+    const snapshot = getSettingsSnapshot();
+    downloadJson(`neo-tab-settings-${new Date().toISOString().slice(0,10)}.json`, snapshot);
+  }
+
+  function handleExportWidgets() {
+    const snapshot = getWidgetsSnapshot();
+    downloadJson(`neo-tab-widgets-${new Date().toISOString().slice(0,10)}.json`, snapshot);
+  }
+
   async function handleSave() {
     await saveSettings({
       theme: localTheme,
@@ -338,6 +385,15 @@
               <span class="slider"></span>
             </label>
             <div class="hint">Align widgets to a 5×5 pixel grid and show a subtle overlay.</div>
+          </div>
+
+          <div class="export-group">
+            <h3>Export</h3>
+            <div class="export-buttons">
+              <button class="btn-export" on:click={handleExportSettings}>Export settings</button>
+              <button class="btn-export" on:click={handleExportWidgets}>Export widgets</button>
+            </div>
+            <p class="hint">Downloads JSON snapshots you can store for safekeeping.</p>
           </div>
 
           <div class="danger-zone">
@@ -678,6 +734,35 @@
     gap: 24px;
   }
 
+  .export-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .export-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-export {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: rgba(0, 0, 0, 0.04);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    color: #444;
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .btn-export:hover {
+    transform: translateY(-1px);
+    background: rgba(0, 0, 0, 0.08);
+  }
+
   .toggle-group {
     display: grid;
     grid-template-columns: auto auto;
@@ -888,6 +973,12 @@
     color: #777;
   }
 
+  :global(body[data-theme="dark"]) .btn-export {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e0e0e0;
+  }
+
   :global(body[data-theme="dark"]) .danger-hint {
     color: #888;
   }
@@ -1005,6 +1096,12 @@
 
   :global(body[data-theme="glass"]) .hint {
     color: rgba(255, 255, 255, 0.7);
+  }
+
+  :global(body[data-theme="glass"]) .btn-export {
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.9);
   }
 
   :global(body[data-theme="glass"]) .danger-hint {

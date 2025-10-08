@@ -1,3 +1,44 @@
+// Background gradient presets
+export const GRADIENT_PRESETS = [
+  {
+    id: 'sunset',
+    name: 'Sunset Glow',
+    value: 'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)'
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean Breeze',
+    value: 'linear-gradient(135deg, #00c6ff 0%, #0072ff 100%)'
+  },
+  {
+    id: 'forest',
+    name: 'Forest Haze',
+    value: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)'
+  },
+  {
+    id: 'twilight',
+    name: 'Twilight',
+    value: 'linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%)'
+  },
+  {
+    id: 'aurora',
+    name: 'Aurora',
+    value: 'linear-gradient(135deg, #43cea2 0%, #185a9d 100%)'
+  },
+  {
+    id: 'sunrise',
+    name: 'Sunrise',
+    value: 'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)'
+  }
+];
+
+const gradientMap = GRADIENT_PRESETS.reduce((acc, gradient) => {
+  acc[gradient.id] = gradient.value;
+  return acc;
+}, {});
+
+let lastBackgroundSignature = null;
+
 // URL validation and normalization
 export function isValidUrl(string) {
   try {
@@ -45,7 +86,8 @@ export function loadRandomBackground(category) {
 
     const img = new Image();
     img.onload = () => {
-      document.body.style.backgroundImage = `url(${imageUrl})`;
+      document.body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), url(${imageUrl})`;
+      document.body.style.backgroundColor = '#000';
     };
     img.onerror = () => {
       document.body.style.backgroundColor = '#1a1a1a';
@@ -63,7 +105,8 @@ export function loadBackgroundUrl(url) {
   try {
     const img = new Image();
     img.onload = () => {
-      document.body.style.backgroundImage = `url(${url})`;
+      document.body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), url(${url})`;
+      document.body.style.backgroundColor = '#000';
     };
     img.onerror = () => {
       console.error('Failed to load custom background');
@@ -72,5 +115,49 @@ export function loadBackgroundUrl(url) {
     img.src = url;
   } catch (error) {
     console.error('Error loading custom background:', error);
+  }
+}
+
+export function applyBackground({
+  mode = 'random',
+  color = '#0d0d0d',
+  gradient = 'sunset',
+  category = 'nature',
+  url = ''
+} = {}) {
+  const signature = `${mode}|${color}|${gradient}|${category}|${url}`;
+  if (signature === lastBackgroundSignature) {
+    return;
+  }
+  lastBackgroundSignature = signature;
+
+  const body = document.body;
+  if (!body) return;
+
+  switch (mode) {
+    case 'solid': {
+      body.style.backgroundImage = 'none';
+      body.style.backgroundColor = color || '#000';
+      break;
+    }
+    case 'gradient': {
+      const gradientValue = gradientMap[gradient] || gradient;
+      body.style.backgroundImage = gradientValue || gradientMap.sunset;
+      body.style.backgroundColor = 'transparent';
+      break;
+    }
+    case 'customImage': {
+      if (url) {
+        loadBackgroundUrl(url);
+      } else {
+        loadRandomBackground(category);
+      }
+      break;
+    }
+    case 'random':
+    default: {
+      loadRandomBackground(category);
+      break;
+    }
   }
 }

@@ -6,6 +6,10 @@ export const accentColor = writable('green');
 export const fontFamily = writable('system');
 export const backgroundCategory = writable('nature');
 export const backgroundUrl = writable('');
+export const backgroundMode = writable('random');
+export const backgroundColor = writable('#0d0d0d');
+export const backgroundGradient = writable('sunset');
+export const snapToGrid = writable(false);
 export const showButtons = writable(true);
 
 // Load settings from Chrome storage
@@ -18,6 +22,10 @@ export async function loadSettings() {
     'fontFamily',
     'backgroundCategory',
     'backgroundUrl',
+    'backgroundMode',
+    'backgroundColor',
+    'backgroundGradient',
+    'snapToGrid',
     'showButtons'
   ]);
 
@@ -25,7 +33,15 @@ export async function loadSettings() {
   if (result.accentColor) accentColor.set(result.accentColor);
   if (result.fontFamily) fontFamily.set(result.fontFamily);
   if (result.backgroundCategory) backgroundCategory.set(result.backgroundCategory);
-  if (result.backgroundUrl) backgroundUrl.set(result.backgroundUrl);
+  if (result.backgroundUrl !== undefined) backgroundUrl.set(result.backgroundUrl);
+
+  const inferredMode = result.backgroundMode
+    || (result.backgroundUrl ? 'customImage' : 'random');
+  if (inferredMode) backgroundMode.set(inferredMode);
+
+  if (result.backgroundColor) backgroundColor.set(result.backgroundColor);
+  if (result.backgroundGradient) backgroundGradient.set(result.backgroundGradient);
+  if (result.snapToGrid !== undefined) snapToGrid.set(result.snapToGrid);
   if (result.showButtons !== undefined) showButtons.set(result.showButtons);
 }
 
@@ -41,6 +57,10 @@ export async function saveSettings(settings) {
   if (settings.fontFamily) fontFamily.set(settings.fontFamily);
   if (settings.backgroundCategory) backgroundCategory.set(settings.backgroundCategory);
   if (settings.backgroundUrl !== undefined) backgroundUrl.set(settings.backgroundUrl);
+  if (settings.backgroundMode !== undefined) backgroundMode.set(settings.backgroundMode);
+  if (settings.backgroundColor !== undefined) backgroundColor.set(settings.backgroundColor);
+  if (settings.backgroundGradient !== undefined) backgroundGradient.set(settings.backgroundGradient);
+  if (settings.snapToGrid !== undefined) snapToGrid.set(settings.snapToGrid);
   if (settings.showButtons !== undefined) showButtons.set(settings.showButtons);
 }
 

@@ -1,10 +1,8 @@
 <script>
-  import { createEventDispatcher } from 'svelte';
   import { updateWidget } from '../../../lib/stores/widgets.js';
   import { getFaviconUrl } from '../../../lib/utils/helpers.js';
 
   export let widget;
-  const dispatch = createEventDispatcher();
 
   if (!widget.data.title) widget.data.title = 'Bookmarks';
   if (!widget.data.bookmarks) widget.data.bookmarks = [];
@@ -16,7 +14,6 @@
 </script>
 
 <div class="bookmark-widget">
-  <button class="widget-add-btn" on:click={() => dispatch('openAddItem', {widgetId: widget.id, type: 'bookmark', title: 'Add Bookmark'})}>+</button>
   <div class="bookmark-grid">
     {#each widget.data.bookmarks as bookmark (bookmark.id)}
       <div class="bookmark-item">
@@ -31,18 +28,6 @@
 </div>
 
 <style>
-  .widget-add-btn {
-    width: 30px;
-    height: 30px;
-    background: var(--accent-color);
-    color: #fff;
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    font-size: 20px;
-    margin-bottom: 10px;
-  }
-
   .bookmark-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));

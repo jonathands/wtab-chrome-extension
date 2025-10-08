@@ -47,35 +47,23 @@
     font-size: 14px;
     resize: none;
     background: transparent;
-    color: #333;
+    color: #000;
   }
 
   .note-textarea::placeholder {
-    color: rgba(0, 0, 0, 0.3);
+    color: rgba(0, 0, 0, 0.35);
   }
 
   .note-textarea.color-white { background: #fff; }
-  .note-textarea.color-yellow { background: #fff9c4; }
-  .note-textarea.color-orange { background: #ffe0b2; }
-  .note-textarea.color-pink { background: #f8bbd0; }
-  .note-textarea.color-purple { background: #e1bee7; }
-  .note-textarea.color-blue { background: #bbdefb; }
-  .note-textarea.color-green { background: #c8e6c9; }
-  .note-textarea.color-gray { background: #e0e0e0; }
-
-  :global(body[data-theme="dark"]) .note-textarea {
-    color: #e0e0e0;
-  }
+  .note-textarea.color-yellow { background: #ffe082; }
+  .note-textarea.color-orange { background: #ffcc80; }
+  .note-textarea.color-pink { background: #f48fb1; }
+  .note-textarea.color-purple { background: #ce93d8; }
+  .note-textarea.color-blue { background: #64b5f6; }
+  .note-textarea.color-green { background: #81c784; }
+  .note-textarea.color-gray { background: #cfd8dc; }
 
   :global(body[data-theme="dark"]) .note-textarea::placeholder {
-    color: rgba(255, 255, 255, 0.3);
-  }
-
-  :global(body[data-theme="glass"]) .note-textarea {
-    color: #333;
-  }
-
-  :global(body[data-theme="glass"]) .note-textarea::placeholder {
-    color: rgba(0, 0, 0, 0.3);
+    color: rgba(0, 0, 0, 0.35);
   }
 </style>

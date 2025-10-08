@@ -5,7 +5,7 @@
   let tabCount = 0;
   let interval;
 
-  if (!widget.data.title) widget.data.title = 'Tab Counter';
+if (!widget.data.title) widget.data.title = 'Open Tabs Counter';
 
   async function updateCount() {
     try {
@@ -70,7 +70,7 @@
   }
 
   .tab-count-number {
-    font-size: 72px;
+    font-size: 54px;
     font-weight: bold;
     color: var(--accent-color);
     line-height: 1;

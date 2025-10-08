@@ -1,16 +1,35 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { theme, accentColor, fontFamily, backgroundCategory, backgroundUrl, saveSettings, getCurrentBackgroundUrl } from '../../lib/stores/settings.js';
+  import {
+    theme,
+    accentColor,
+    fontFamily,
+    backgroundCategory,
+    backgroundUrl,
+    backgroundMode,
+    backgroundColor,
+    backgroundGradient,
+    snapToGrid,
+    saveSettings,
+    getCurrentBackgroundUrl
+  } from '../../lib/stores/settings.js';
   import { widgets } from '../../lib/stores/widgets.js';
+  import { GRADIENT_PRESETS } from '../../lib/utils/helpers.js';
   import Swal from 'sweetalert2';
 
   const dispatch = createEventDispatcher();
+  const gradientOptions = GRADIENT_PRESETS;
 
+  let activeTab = 'main';
   let localTheme = $theme;
   let localAccent = $accentColor;
   let localFont = $fontFamily;
   let localBgCategory = $backgroundCategory;
   let localBgUrl = $backgroundUrl;
+  let localBgMode = $backgroundMode;
+  let localBgColor = $backgroundColor;
+  let localBgGradient = $backgroundGradient || gradientOptions[0]?.id || 'sunset';
+  let localSnapToGrid = $snapToGrid;
 
   async function handleSave() {
     await saveSettings({
@@ -18,7 +37,11 @@
       accentColor: localAccent,
       fontFamily: localFont,
       backgroundCategory: localBgCategory,
-      backgroundUrl: localBgUrl
+      backgroundUrl: localBgUrl,
+      backgroundMode: localBgMode,
+      backgroundColor: localBgColor,
+      backgroundGradient: localBgGradient,
+      snapToGrid: localSnapToGrid
     });
     dispatch('close');
   }
@@ -27,6 +50,7 @@
     const currentUrl = getCurrentBackgroundUrl();
     if (currentUrl) {
       localBgUrl = currentUrl;
+      localBgMode = 'customImage';
     }
   }
 
@@ -42,6 +66,22 @@
 
   function selectTheme(themeValue) {
     localTheme = themeValue;
+  }
+
+  function selectBackgroundMode(mode) {
+    localBgMode = mode;
+  }
+
+  function handleColorInput(event) {
+    localBgColor = event.target.value;
+  }
+
+  function handleColorTextInput(event) {
+    localBgColor = event.target.value;
+  }
+
+  function selectGradient(id) {
+    localBgGradient = id;
   }
 
   async function handleResetWidgets() {
@@ -78,118 +118,230 @@
 }} />
 
 <div class="modal" on:click={handleBackdropClick}>
-  <div class="modal-content">
+  <div class="modal-content" role="document">
     <div class="modal-header">
       <h2>Settings</h2>
       <button class="close-btn" on:click={handleCancel}>×</button>
     </div>
 
+    <div class="tab-bar" role="tablist" aria-label="Settings sections">
+      <button
+        type="button"
+        class="tab-btn"
+        class:active={activeTab === 'main'}
+        role="tab"
+        aria-selected={activeTab === 'main'}
+        on:click={() => activeTab = 'main'}
+      >
+        Main
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        class:active={activeTab === 'maintenance'}
+        role="tab"
+        aria-selected={activeTab === 'maintenance'}
+        on:click={() => activeTab = 'maintenance'}
+      >
+        Debug & Maintenance
+      </button>
+    </div>
+
     <div class="modal-body">
-      <div class="theme-selector">
-      <div class="theme-selector-label">Theme Style</div>
-      <div class="theme-options" role="group" aria-label="Theme selection">
-        <button
-          type="button"
-          class="theme-option"
-          class:active={localTheme === 'light'}
-          on:click={() => selectTheme('light')}
-          aria-pressed={localTheme === 'light'}
-        >
-          <div class="theme-option-label">Light</div>
-          <div class="theme-option-preview light"></div>
-        </button>
-        <button
-          type="button"
-          class="theme-option"
-          class:active={localTheme === 'dark'}
-          on:click={() => selectTheme('dark')}
-          aria-pressed={localTheme === 'dark'}
-        >
-          <div class="theme-option-label">Dark</div>
-          <div class="theme-option-preview dark"></div>
-        </button>
-        <button
-          type="button"
-          class="theme-option"
-          class:active={localTheme === 'glass'}
-          on:click={() => selectTheme('glass')}
-          aria-pressed={localTheme === 'glass'}
-        >
-          <div class="theme-option-label">Glass</div>
-          <div class="theme-option-preview glass"></div>
-        </button>
-      </div>
-    </div>
+      {#if activeTab === 'main'}
+        <div class="main-panel">
+          <div class="theme-selector">
+            <div class="theme-selector-label">Theme Style</div>
+            <div class="theme-options" role="group" aria-label="Theme selection">
+              <button
+                type="button"
+                class="theme-option"
+                class:active={localTheme === 'light'}
+                on:click={() => selectTheme('light')}
+                aria-pressed={localTheme === 'light'}
+              >
+                <div class="theme-option-label">Light</div>
+                <div class="theme-option-preview light"></div>
+              </button>
+              <button
+                type="button"
+                class="theme-option"
+                class:active={localTheme === 'dark'}
+                on:click={() => selectTheme('dark')}
+                aria-pressed={localTheme === 'dark'}
+              >
+                <div class="theme-option-label">Dark</div>
+                <div class="theme-option-preview dark"></div>
+              </button>
+              <button
+                type="button"
+                class="theme-option"
+                class:active={localTheme === 'glass'}
+                on:click={() => selectTheme('glass')}
+                aria-pressed={localTheme === 'glass'}
+              >
+                <div class="theme-option-label">Glass</div>
+                <div class="theme-option-preview glass"></div>
+              </button>
+            </div>
+          </div>
 
-    <div class="form-group">
-      <label for="accentColor">Accent Color</label>
-      <select id="accentColor" bind:value={localAccent}>
-        <option value="blue">Blue</option>
-        <option value="green">Green</option>
-        <option value="purple">Purple</option>
-        <option value="red">Red</option>
-        <option value="orange">Orange</option>
-        <option value="pink">Pink</option>
-        <option value="teal">Teal</option>
-      </select>
-    </div>
+          <div class="form-group">
+            <label for="accentColor">Accent Color</label>
+            <select id="accentColor" bind:value={localAccent}>
+              <option value="blue">Blue</option>
+              <option value="green">Green</option>
+              <option value="purple">Purple</option>
+              <option value="red">Red</option>
+              <option value="orange">Orange</option>
+              <option value="pink">Pink</option>
+              <option value="teal">Teal</option>
+            </select>
+          </div>
 
-    <div class="form-group">
-      <label for="fontFamily">Font Family</label>
-      <select id="fontFamily" bind:value={localFont}>
-        <option value="system">System Default</option>
-        <option value="arial">Arial</option>
-        <option value="helvetica">Helvetica</option>
-        <option value="georgia">Georgia</option>
-        <option value="times">Times New Roman</option>
-        <option value="courier">Courier New</option>
-        <option value="verdana">Verdana</option>
-        <option value="comic">Comic Sans MS</option>
-        <option value="roboto">Roboto</option>
-      </select>
-    </div>
+          <div class="form-group">
+            <label for="fontFamily">Font Family</label>
+            <select id="fontFamily" bind:value={localFont}>
+              <option value="system">System Default</option>
+              <option value="arial">Arial</option>
+              <option value="helvetica">Helvetica</option>
+              <option value="georgia">Georgia</option>
+              <option value="times">Times New Roman</option>
+              <option value="courier">Courier New</option>
+              <option value="verdana">Verdana</option>
+              <option value="comic">Comic Sans MS</option>
+              <option value="roboto">Roboto</option>
+            </select>
+          </div>
 
-    <div class="form-group">
-      <label for="backgroundUrl">Custom Background URL (optional)</label>
-      <div class="background-url-group">
-        <input
-          id="backgroundUrl"
-          type="text"
-          bind:value={localBgUrl}
-          placeholder="https://example.com/image.jpg"
-        />
-        <button
-          type="button"
-          class="btn-save-current"
-          on:click={handleSaveCurrentBackground}
-          title="Save current background URL"
-        >
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-          </svg>
-        </button>
-      </div>
-      <div class="hint">Leave empty to use random background from category</div>
-    </div>
+          <div class="form-group">
+            <div class="form-label">Background Style</div>
+            <div class="background-mode-options" role="group" aria-label="Background style selection">
+              <button
+                type="button"
+                class="background-mode-option"
+                class:active={localBgMode === 'random'}
+                on:click={() => selectBackgroundMode('random')}
+              >
+                Random Images
+              </button>
+              <button
+                type="button"
+                class="background-mode-option"
+                class:active={localBgMode === 'customImage'}
+                on:click={() => selectBackgroundMode('customImage')}
+              >
+                Custom Image
+              </button>
+              <button
+                type="button"
+                class="background-mode-option"
+                class:active={localBgMode === 'solid'}
+                on:click={() => selectBackgroundMode('solid')}
+              >
+                Solid Color
+              </button>
+              <button
+                type="button"
+                class="background-mode-option"
+                class:active={localBgMode === 'gradient'}
+                on:click={() => selectBackgroundMode('gradient')}
+              >
+                Gradient
+              </button>
+            </div>
+          </div>
 
-    <div class="form-group">
-      <label for="backgroundCategory">Background Category</label>
-      <select id="backgroundCategory" bind:value={localBgCategory}>
-        <option value="nature">Nature</option>
-        <option value="city">City</option>
-        <option value="minimal">Minimal</option>
-        <option value="abstract">Abstract</option>
-        <option value="mountains">Mountains</option>
-        <option value="ocean">Ocean</option>
-        <option value="space">Space</option>
-        <option value="architecture">Architecture</option>
-      </select>
-    </div>
+          {#if localBgMode === 'random'}
+            <div class="form-group nested">
+              <label for="backgroundCategory">Random Image Category</label>
+              <select id="backgroundCategory" bind:value={localBgCategory}>
+                <option value="nature">Nature</option>
+                <option value="city">City</option>
+                <option value="minimal">Minimal</option>
+                <option value="abstract">Abstract</option>
+                <option value="mountains">Mountains</option>
+                <option value="ocean">Ocean</option>
+                <option value="space">Space</option>
+                <option value="architecture">Architecture</option>
+              </select>
+              <div class="hint">A new photo is fetched from this category.</div>
+            </div>
+          {:else if localBgMode === 'customImage'}
+            <div class="form-group nested">
+              <label for="backgroundUrl">Image URL</label>
+              <div class="background-url-group">
+                <input
+                  id="backgroundUrl"
+                  type="text"
+                  bind:value={localBgUrl}
+                  placeholder="https://example.com/image.jpg"
+                />
+                <button
+                  type="button"
+                  class="btn-save-current"
+                  on:click={handleSaveCurrentBackground}
+                  title="Use current background"
+                >
+                  <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                  </svg>
+                </button>
+              </div>
+              <div class="hint">Paste any direct image URL. We’ll use it as the background.</div>
+            </div>
+          {:else if localBgMode === 'solid'}
+            <div class="form-group nested">
+              <div class="form-label">Color</div>
+              <div class="solid-color-picker">
+                <input type="color" value={localBgColor} on:input={handleColorInput} aria-label="Pick background color" />
+                <input
+                  type="text"
+                  value={localBgColor}
+                  on:input={handleColorTextInput}
+                  aria-label="Background color value"
+                />
+              </div>
+              <div class="hint">Pick any hex color to fill the entire background.</div>
+            </div>
+          {:else if localBgMode === 'gradient'}
+            <div class="form-group nested">
+              <div class="form-label">Gradient Preset</div>
+              <div class="gradient-options">
+                {#each gradientOptions as gradient}
+                  <button
+                    type="button"
+                    class="gradient-option"
+                    class:active={localBgGradient === gradient.id}
+                    style={`background: ${gradient.value};`}
+                    on:click={() => selectGradient(gradient.id)}
+                    title={gradient.name}
+                  >
+                    <span>{gradient.name}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/if}
+        </div>
+      {:else}
+        <div class="maintenance-panel">
+          <div class="form-group toggle-group">
+            <div class="form-label">Snap to Grid</div>
+            <label class="switch">
+              <input type="checkbox" bind:checked={localSnapToGrid} aria-label="Toggle snap to grid" />
+              <span class="slider"></span>
+            </label>
+            <div class="hint">Align widgets to a 5×5 pixel grid and show a subtle overlay.</div>
+          </div>
 
-      <div class="danger-zone">
-        <h3>Danger Zone</h3>
-        <button class="btn-reset" on:click={handleResetWidgets}>Reset All Widgets</button>
-      </div>
+          <div class="danger-zone">
+            <h3>Reset Widgets</h3>
+            <p class="danger-hint">Need a clean slate? This permanently removes every widget.</p>
+            <button class="btn-reset" on:click={handleResetWidgets}>Reset All Widgets</button>
+          </div>
+        </div>
+      {/if}
 
       <div class="button-group">
         <button class="btn-cancel" on:click={handleCancel}>Cancel</button>
@@ -269,6 +421,12 @@
     overflow-y: auto;
   }
 
+  .main-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
   .theme-selector {
     margin-bottom: 20px;
   }
@@ -337,7 +495,8 @@
     margin-bottom: 20px;
   }
 
-  .form-group label {
+  .form-group label,
+  .form-group .form-label {
     display: block;
     margin-bottom: 5px;
     color: #333;
@@ -356,6 +515,43 @@
 
   .form-group select {
     cursor: pointer;
+  }
+
+  .form-group.nested {
+    margin-top: -10px;
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .background-mode-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+
+  .background-mode-option {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    background: #fafafa;
+    font-weight: 600;
+    font-size: 13px;
+    color: #444;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+
+  .background-mode-option:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--accent-color) 40%, #ddd 60%);
+  }
+
+  .background-mode-option.active {
+    border-color: var(--accent-color);
+    background: color-mix(in srgb, var(--accent-color) 18%, #ffffff 82%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    color: #1a1a1a;
   }
 
   .background-url-group {
@@ -388,6 +584,154 @@
 
   .btn-save-current:hover {
     opacity: 0.9;
+  }
+
+  .solid-color-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .solid-color-picker input[type="color"] {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    cursor: pointer;
+  }
+
+  .solid-color-picker input[type="text"] {
+    flex: 1;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    text-transform: uppercase;
+  }
+
+  .gradient-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+
+  .gradient-option {
+    position: relative;
+    padding: 18px 16px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    color: #fff;
+    text-align: left;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .gradient-option span {
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    display: block;
+  }
+
+  .gradient-option:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  }
+
+  .gradient-option.active {
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 12px 0;
+    border: none;
+    background: transparent;
+    font-weight: 600;
+    color: #666;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+
+  .tab-btn:hover {
+    color: var(--accent-color);
+  }
+
+  .tab-btn.active {
+    color: var(--accent-color);
+    box-shadow: inset 0 -3px 0 var(--accent-color);
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .maintenance-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .toggle-group {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .toggle-group .hint {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .switch {
+    position: relative;
+    display: inline-flex;
+    width: 46px;
+    height: 26px;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 999px;
+    transition: background 0.2s;
+  }
+
+  .slider::before {
+    position: absolute;
+    content: '';
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+
+  .switch input:checked + .slider {
+    background: var(--accent-color);
+  }
+
+  .switch input:checked + .slider::before {
+    transform: translateX(20px);
+  }
+
+  .danger-hint {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #666;
   }
 
   .hint {
@@ -474,13 +818,24 @@
   }
 
   :global(body[data-theme="dark"]) .theme-selector-label,
-  :global(body[data-theme="dark"]) .form-group label {
+  :global(body[data-theme="dark"]) .form-group label,
+  :global(body[data-theme="dark"]) .form-group .form-label {
     color: #e0e0e0;
   }
 
   :global(body[data-theme="dark"]) .theme-option {
     background: rgba(50, 50, 50, 0.5);
     border-color: #555;
+  }
+
+  :global(body[data-theme="dark"]) .tab-btn {
+    color: #b5b5b5;
+  }
+
+  :global(body[data-theme="dark"]) .tab-btn.active {
+    color: var(--accent-color);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--accent-color) 75%, #000 25%);
   }
 
   :global(body[data-theme="dark"]) .theme-option:hover {
@@ -502,8 +857,42 @@
     color: #e0e0e0;
   }
 
+  :global(body[data-theme="dark"]) .background-mode-option {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #d0d0d0;
+  }
+
+  :global(body[data-theme="dark"]) .background-mode-option.active {
+    background: color-mix(in srgb, var(--accent-color) 25%, rgba(0, 0, 0, 0.6));
+    color: #fff;
+  }
+
+  :global(body[data-theme="dark"]) .form-group.nested {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  :global(body[data-theme="dark"]) .background-url-group input,
+  :global(body[data-theme="dark"]) .solid-color-picker input[type="text"] {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e0e0e0;
+  }
+
   :global(body[data-theme="dark"]) .hint {
     color: #777;
+  }
+
+  :global(body[data-theme="dark"]) .danger-hint {
+    color: #888;
+  }
+
+  :global(body[data-theme="dark"]) .gradient-option {
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  :global(body[data-theme="dark"]) .gradient-option.active {
+    border-color: rgba(255, 255, 255, 0.9);
   }
 
   :global(body[data-theme="dark"]) .btn-reset {
@@ -543,13 +932,24 @@
   }
 
   :global(body[data-theme="glass"]) .theme-selector-label,
-  :global(body[data-theme="glass"]) .form-group label {
+  :global(body[data-theme="glass"]) .form-group label,
+  :global(body[data-theme="glass"]) .form-group .form-label {
     color: #fff;
   }
 
   :global(body[data-theme="glass"]) .theme-option {
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  :global(body[data-theme="glass"]) .tab-btn {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  :global(body[data-theme="glass"]) .tab-btn.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 -3px 0 rgba(255, 255, 255, 0.7);
   }
 
   :global(body[data-theme="glass"]) .theme-option:hover {
@@ -571,6 +971,28 @@
     color: #fff;
   }
 
+  :global(body[data-theme="glass"]) .background-mode-option {
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  :global(body[data-theme="glass"]) .background-mode-option.active {
+    background: rgba(255, 255, 255, 0.35);
+    color: #fff;
+  }
+
+  :global(body[data-theme="glass"]) .form-group.nested {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  :global(body[data-theme="glass"]) .background-url-group input,
+  :global(body[data-theme="glass"]) .solid-color-picker input[type="text"] {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #fff;
+  }
+
   :global(body[data-theme="glass"]) .form-group select option {
     background: rgba(30, 30, 30, 0.95);
     color: #e0e0e0;
@@ -578,6 +1000,18 @@
 
   :global(body[data-theme="glass"]) .hint {
     color: rgba(255, 255, 255, 0.7);
+  }
+
+  :global(body[data-theme="glass"]) .danger-hint {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  :global(body[data-theme="glass"]) .gradient-option {
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  :global(body[data-theme="glass"]) .gradient-option.active {
+    border-color: rgba(255, 255, 255, 0.9);
   }
 
   :global(body[data-theme="glass"]) .btn-reset {

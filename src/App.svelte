@@ -1,9 +1,22 @@
 <script>
   import { onMount } from 'svelte';
-  import { theme, accentColor, fontFamily, backgroundCategory, backgroundUrl, showButtons, toggleButtons, loadSettings } from './lib/stores/settings.js';
+  import {
+    theme,
+    accentColor,
+    fontFamily,
+    backgroundCategory,
+    backgroundUrl,
+    backgroundMode,
+    backgroundColor,
+    backgroundGradient,
+    snapToGrid,
+    showButtons,
+    toggleButtons,
+    loadSettings
+  } from './lib/stores/settings.js';
   import { widgets, loadWidgets } from './lib/stores/widgets.js';
   import { preloadCommonFonts } from './lib/utils/fontConfig.js';
-  import { loadRandomBackground, loadBackgroundUrl } from './lib/utils/helpers.js';
+  import { applyBackground } from './lib/utils/helpers.js';
 
   import TopBar from './components/layout/TopBar.svelte';
   import WidgetContainer from './components/layout/WidgetContainer.svelte';
@@ -19,27 +32,29 @@
     await loadSettings();
     await loadWidgets();
 
-    // Load custom background URL if set, otherwise load random
-    if ($backgroundUrl) {
-      loadBackgroundUrl($backgroundUrl);
-    } else {
-      loadRandomBackground($backgroundCategory);
-    }
+    applyBackground({
+      mode: $backgroundMode,
+      color: $backgroundColor,
+      gradient: $backgroundGradient,
+      category: $backgroundCategory,
+      url: $backgroundUrl
+    });
   });
 
-  // Update background when custom URL is set
-  $: if ($backgroundUrl) {
-    loadBackgroundUrl($backgroundUrl);
-  } else if ($backgroundCategory) {
-    // Update background when category changes (only if no custom URL)
-    loadRandomBackground($backgroundCategory);
-  }
+  $: applyBackground({
+    mode: $backgroundMode,
+    color: $backgroundColor,
+    gradient: $backgroundGradient,
+    category: $backgroundCategory,
+    url: $backgroundUrl
+  });
 
   // Apply theme, accent, and font to body element
   $: if (typeof document !== 'undefined') {
     document.body.setAttribute('data-theme', $theme);
     document.body.setAttribute('data-accent', $accentColor);
     document.body.setAttribute('data-font', $fontFamily);
+    document.body.setAttribute('data-grid', $snapToGrid ? 'on' : 'off');
   }
 
   function handleOpenSettings() {
@@ -107,6 +122,79 @@
     background-position: center;
     background-repeat: no-repeat;
     overflow: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+    position: relative;
+  }
+
+  :global(*::-webkit-scrollbar) {
+    width: 10px;
+    height: 10px;
+  }
+
+  :global(*::-webkit-scrollbar-track) {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  :global(*::-webkit-scrollbar-thumb) {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent-color) 80%, #ffffff 20%),
+      color-mix(in srgb, var(--accent-color) 75%, #000000 25%)
+    );
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  :global(body[data-theme="dark"]) {
+    scrollbar-color: color-mix(in srgb, var(--accent-color) 65%, #ffffff 35%) transparent;
+  }
+
+  :global(body[data-theme="dark"] *::-webkit-scrollbar-track) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  :global(body[data-theme="dark"] *::-webkit-scrollbar-thumb) {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent-color) 70%, #ffffff 30%),
+      color-mix(in srgb, var(--accent-color) 60%, #000000 40%)
+    );
+    border: 2px solid rgba(0, 0, 0, 0.35);
+  }
+
+  :global(body[data-theme="glass"]) {
+    scrollbar-color: color-mix(in srgb, var(--accent-color) 70%, #ffffff 30%) transparent;
+  }
+
+  :global(body[data-theme="glass"] *::-webkit-scrollbar-track) {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px);
+  }
+
+  :global(body[data-theme="glass"] *::-webkit-scrollbar-thumb) {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent-color) 75%, rgba(255, 255, 255, 0.85)),
+      color-mix(in srgb, var(--accent-color) 60%, rgba(0, 0, 0, 0.2))
+    );
+    border: 2px solid rgba(255, 255, 255, 0.25);
+  }
+
+  :global(body[data-grid="on"])::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to right, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.25) 1px, transparent 1px);
+    background-size: 25px 25px, 25px 25px, 5px 5px, 5px 5px;
+    mix-blend-mode: overlay;
+    opacity: 0.34;
+    z-index: 0;
   }
 
   :global(body[data-accent="blue"]) { --accent-color: #2196F3; }
@@ -144,6 +232,8 @@
   .app {
     width: 100%;
     height: 100vh;
+    position: relative;
+    z-index: 1;
   }
 
   .toggle-buttons-btn {

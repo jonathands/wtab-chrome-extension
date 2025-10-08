@@ -23,8 +23,7 @@ neo_tab/
 │   │       ├── bookmark/BookmarkWidget.svelte  # Bookmarks widget
 │   │       ├── photo/PhotoWidget.svelte   # Photo album widget
 │   │       ├── media/MediaWidget.svelte   # Media control widget
-│   │       ├── tabcounter/TabCounterWidget.svelte  # Tab counter
-│   │       └── urlexporter/UrlExporterWidget.svelte # URL exporter
+│   │       └── tabcounter/TabCounterWidget.svelte  # Tab counter
 │   ├── lib/
 │   │   ├── stores/
 │   │   │   ├── settings.js    # Global settings store
@@ -49,14 +48,14 @@ neo_tab/
 - **Bookmarks**: Grid layout with favicons
 - **Photo Album**: Digital photo frame with slideshow
 - **Media Control**: Control playback of audio/video in browser tabs
-- **Tab Counter**: Live count of open tabs
-- **URL Exporter**: Export all tab URLs as JSON
+- **Open Tabs Counter**: Live count of open tabs
 
 ### Customization
 - **Themes**: Light, Dark, Glass
 - **Accent Colors**: 7 different accent colors
 - **Fonts**: Multiple font families with Google Fonts integration
-- **Background Images**: Random backgrounds from Picsum Photos
+- **Backgrounds**: Random photo categories, custom images, solid colours, or gradient presets
+- **Layout Tools**: Optional grid overlay with 5×5 snap-to-grid alignment
 
 ### Widget Features
 - Drag-and-drop positioning

@@ -73,6 +73,7 @@
     padding: 20px;
     z-index: 1000;
     transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
   }
 
   .top-bar.hidden {
@@ -85,6 +86,7 @@
     display: flex;
     gap: 10px;
     position: relative;
+    pointer-events: auto;
   }
 
   .add-widget-btn,
@@ -93,8 +95,8 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
-    border: none;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.75));
+    border: 1px solid rgba(255, 255, 255, 0.15);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -104,13 +106,14 @@
     transition: all 0.3s;
     backdrop-filter: blur(10px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    pointer-events: auto;
   }
 
   .add-widget-btn:hover,
   .settings-btn:hover,
   .quick-note-btn:hover {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.2));
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.85));
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
     transform: translateY(-2px);
   }
 

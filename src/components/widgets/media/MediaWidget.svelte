@@ -113,6 +113,20 @@
   }
 
   onMount(() => {
+    const defaultUpdates = {};
+    if (widget.data.hideTitle === undefined) {
+      defaultUpdates.hideTitle = true;
+    }
+    if (widget.data.hideFrame === undefined) {
+      defaultUpdates.hideFrame = true;
+    }
+
+    if (Object.keys(defaultUpdates).length > 0) {
+      updateWidget(widget.id, {
+        data: { ...widget.data, ...defaultUpdates }
+      });
+    }
+
     updateMediaInfo();
     updateInterval = setInterval(updateMediaInfo, 1000);
   });
@@ -125,42 +139,47 @@
 </script>
 
 <div class="media-widget">
-  {#if mediaInfo}
-    <div class="media-status">
-      <div class="media-title">{mediaInfo.title}</div>
-      {#if mediaInfo.hasTimeInfo}
-        <div class="media-time">{mediaInfo.currentTime} / {mediaInfo.duration}</div>
+  <button
+    class="media-control-btn"
+    class:disabled={!mediaInfo}
+    on:click={togglePlayback}
+    title={mediaInfo ? (mediaInfo.isPaused ? 'Play' : 'Pause') : 'No media to control'}
+    disabled={!mediaInfo}
+  >
+    {#if mediaInfo}
+      {#if mediaInfo.isPaused}
+        <!-- Play icon -->
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+        </svg>
       {:else}
-        <div class="media-time">Playing audio</div>
+        <!-- Pause icon -->
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5" />
+        </svg>
       {/if}
-    </div>
+    {:else}
+      <!-- Disabled state icon -->
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+      </svg>
+    {/if}
+  </button>
 
-    <div class="media-controls">
-      <button
-        class="media-control-btn"
-        on:click={togglePlayback}
-        title={mediaInfo.isPaused ? 'Play' : 'Pause'}
-      >
-        {#if mediaInfo.isPaused}
-          <!-- Play icon -->
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-          </svg>
+  {#if mediaInfo}
+    <div class="media-info">
+      <div class="media-title">{mediaInfo.title}</div>
+      <div class="media-time">
+        {#if mediaInfo.hasTimeInfo}
+          {mediaInfo.currentTime} / {mediaInfo.duration}
         {:else}
-          <!-- Pause icon -->
-          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5" />
-          </svg>
+          Playing audio
         {/if}
-      </button>
+      </div>
     </div>
   {:else}
-    <div class="media-no-activity">
-      <svg class="media-no-activity-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9.563C9 9.252 9.252 9 9.563 9h4.874c.311 0 .563.252.563.563v4.874c0 .311-.252.563-.563.563H9.564A.562.562 0 019 14.437V9.564z" />
-      </svg>
-      <p>No media playing</p>
+    <div class="media-info empty">
+      <div class="media-empty-label">No media playing</div>
     </div>
   {/if}
 </div>
@@ -169,44 +188,16 @@
   .media-widget {
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    height: 100%;
-  }
-
-  .media-status {
-    text-align: center;
-    padding: 15px;
-    background: #f5f5f5;
-    border-radius: 8px;
-    flex-shrink: 0;
-  }
-
-  .media-title {
-    font-weight: 600;
-    color: #333;
-    margin-bottom: 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 14px;
-  }
-
-  .media-time {
-    color: #666;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .media-controls {
-    display: flex;
-    justify-content: center;
     align-items: center;
-    flex: 1;
+    gap: 12px;
+    height: 100%;
+    justify-content: center;
+    text-align: center;
   }
 
   .media-control-btn {
-    width: 60px;
-    height: 60px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     border: none;
     background: var(--accent-color);
@@ -215,52 +206,64 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.2s, background 0.2s;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s, background 0.2s, opacity 0.2s;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
   }
 
   .media-control-btn svg {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
   }
 
-  .media-control-btn:hover {
-    transform: scale(1.1);
+  .media-control-btn:hover:not(:disabled) {
+    transform: scale(1.08);
     background: color-mix(in srgb, var(--accent-color) 85%, black);
   }
 
-  .media-control-btn:active {
-    transform: scale(1.05);
+  .media-control-btn:disabled,
+  .media-control-btn.disabled {
+    cursor: default;
+    opacity: 0.6;
+    transform: none;
+    background: rgba(255, 255, 255, 0.2);
+    color: rgba(0, 0, 0, 0.35);
   }
 
-  .media-no-activity {
+  .media-info {
+    max-width: 100%;
+    padding: 0 10px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
+    gap: 4px;
+  }
+
+  .media-info.empty {
     color: #999;
-    padding: 40px 20px;
-    flex: 1;
   }
 
-  .media-no-activity-icon {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 12px;
-    opacity: 0.5;
+  .media-title {
+    font-weight: 600;
+    color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 13px;
+    line-height: 1.3;
   }
 
-  .media-no-activity p {
-    margin: 0;
-    font-size: 14px;
+  .media-time {
+    color: #666;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .media-empty-label {
+    font-size: 12px;
   }
 
   /* Theme support */
-  :global(body[data-theme="dark"]) .media-status {
-    background: rgba(50, 50, 50, 0.6);
-  }
-
   :global(body[data-theme="dark"]) .media-title {
     color: #e0e0e0;
   }
@@ -269,12 +272,8 @@
     color: #999;
   }
 
-  :global(body[data-theme="dark"]) .media-no-activity {
-    color: #666;
-  }
-
-  :global(body[data-theme="glass"]) .media-status {
-    background: rgba(255, 255, 255, 0.15);
+  :global(body[data-theme="dark"]) .media-info.empty {
+    color: #777;
   }
 
   :global(body[data-theme="glass"]) .media-title {
@@ -285,7 +284,7 @@
     color: rgba(255, 255, 255, 0.8);
   }
 
-  :global(body[data-theme="glass"]) .media-no-activity {
+  :global(body[data-theme="glass"]) .media-info.empty {
     color: rgba(255, 255, 255, 0.6);
   }
 </style>

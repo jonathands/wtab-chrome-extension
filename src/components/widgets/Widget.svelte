@@ -9,8 +9,8 @@
   import PhotoWidget from './photo/PhotoWidget.svelte';
   import MediaWidget from './media/MediaWidget.svelte';
   import TabCounterWidget from './tabcounter/TabCounterWidget.svelte';
-  import UrlExporterWidget from './urlexporter/UrlExporterWidget.svelte';
   import WidgetMenu from '../ui/WidgetMenu.svelte';
+  import { snapToGrid } from '../../lib/stores/settings.js';
 
   export let widget;
 
@@ -21,6 +21,12 @@
   let resizing = false;
   let dragOffset = { x: 0, y: 0 };
   let resizeStart = { x: 0, y: 0, width: 0, height: 0 };
+
+  const gridSize = 5;
+
+  function snap(value) {
+    return $snapToGrid ? Math.round(value / gridSize) * gridSize : value;
+  }
 
   function handleDragStart(e) {
     if (e.target.closest('.widget-menu-btn') || e.target.closest('.widget-close')) return;
@@ -35,8 +41,8 @@
   function handleDrag(e) {
     if (!dragging) return;
     updateWidget(widget.id, {
-      x: e.clientX - dragOffset.x,
-      y: e.clientY - dragOffset.y
+      x: snap(Math.max(0, e.clientX - dragOffset.x)),
+      y: snap(Math.max(0, e.clientY - dragOffset.y))
     });
   }
 
@@ -60,8 +66,8 @@
     const deltaX = e.clientX - resizeStart.x;
     const deltaY = e.clientY - resizeStart.y;
     updateWidget(widget.id, {
-      width: Math.max(250, resizeStart.width + deltaX),
-      height: Math.max(200, resizeStart.height + deltaY)
+      width: snap(Math.max(250, resizeStart.width + deltaX)),
+      height: snap(Math.max(200, resizeStart.height + deltaY))
     });
   }
 
@@ -108,11 +114,44 @@
     bookmark: BookmarkWidget,
     photo: PhotoWidget,
     media: MediaWidget,
-    tabcounter: TabCounterWidget,
-    urlexporter: UrlExporterWidget
+    tabcounter: TabCounterWidget
   };
 
+  const addItemConfig = {
+    todo: { type: 'todo', title: 'Add Task' },
+    bookmark: { type: 'bookmark', title: 'Add Bookmark' },
+    photo: { type: 'photo', title: 'Add Photo' }
+  };
+
+  const noPaddingWidgets = new Set(['note']);
+
+  function handleHeaderAdd() {
+    const config = addItemConfig[widget.type];
+    if (!config) return;
+
+    dispatch('openAddItem', {
+      widgetId: widget.id,
+      ...config
+    });
+  }
+
   $: Component = componentMap[widget.type];
+
+  $: if ($snapToGrid && !dragging && !resizing) {
+    const snappedX = snap(widget.x);
+    const snappedY = snap(widget.y);
+    const snappedWidth = snap(widget.width);
+    const snappedHeight = snap(widget.height);
+
+    if (snappedX !== widget.x || snappedY !== widget.y || snappedWidth !== widget.width || snappedHeight !== widget.height) {
+      updateWidget(widget.id, {
+        x: snappedX,
+        y: snappedY,
+        width: Math.max(250, snappedWidth),
+        height: Math.max(200, snappedHeight)
+      });
+    }
+  }
 </script>
 
 <svelte:window
@@ -129,6 +168,11 @@
   <div class="widget-header" on:mousedown={handleDragStart}>
     <div class="widget-title">{widget.data.title || 'Widget'}</div>
     <div class="widget-header-actions">
+      {#if addItemConfig[widget.type]}
+        <button class="widget-header-add" on:click|stopPropagation={handleHeaderAdd} title={addItemConfig[widget.type].title}>
+          +
+        </button>
+      {/if}
       <button class="widget-menu-btn" on:click={toggleMenu}>⋯</button>
       {#if showMenu}
         <WidgetMenu {widget} on:action={handleMenuAction} on:close={closeMenu} />
@@ -137,7 +181,7 @@
     </div>
   </div>
 
-  <div class="widget-content">
+  <div class="widget-content" class:no-padding={noPaddingWidgets.has(widget.type)}>
     {#if Component}
       <svelte:component this={Component} {widget} on:openAddItem={handleOpenAddItem} />
     {/if}
@@ -211,6 +255,25 @@
     position: relative;
   }
 
+  .widget-header-add {
+    border: none;
+    background: transparent;
+    color: var(--accent-color);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, color 0.2s;
+  }
+
+  .widget-header-add:hover {
+    transform: translateY(-1px);
+    color: color-mix(in srgb, var(--accent-color) 85%, #ffffff 15%);
+  }
+
   .widget-menu-btn,
   .widget-close {
     background: none;
@@ -239,6 +302,10 @@
     border-radius: 0 0 10px 10px;
     flex: 1;
     min-height: 0;
+  }
+
+  .widget-content.no-padding {
+    padding: 0;
   }
 
   .widget.hide-frame .widget-content {

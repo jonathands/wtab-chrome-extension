@@ -1,12 +1,8 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { createEventDispatcher } from 'svelte';
   import { updateWidget } from '../../../lib/stores/widgets.js';
-  import { generateId } from '../../../lib/stores/widgets.js';
 
   export let widget;
-
-  const dispatch = createEventDispatcher();
 
   // Initialize widget data
   if (!widget.data.title) widget.data.title = 'Photo Album';
@@ -80,14 +76,6 @@
     }
   }
 
-  function openAddModal() {
-    dispatch('openAddItem', {
-      widgetId: widget.id,
-      type: 'photo',
-      title: 'Add Photo'
-    });
-  }
-
   // Lifecycle
   onMount(() => {
     if (showSlideshow) {
@@ -110,7 +98,6 @@
 
 <div class="photo-widget">
   <div class="photo-controls">
-    <button class="widget-add-btn" on:click={openAddModal}>+</button>
     {#if hasPhotos}
       <button class="mode-toggle-btn" on:click={toggleMode} title={widget.data.slideshowMode ? 'Switch to Grid' : 'Switch to Slideshow'}>
         {#if widget.data.slideshowMode}
@@ -131,7 +118,7 @@
   {#if !hasPhotos}
     <div class="photo-empty">
       <p>No photos yet</p>
-      <p class="photo-empty-hint">Click + to add photos</p>
+      <p class="photo-empty-hint">Use the + button in the header to add photos</p>
     </div>
   {:else if showSlideshow}
     <div class="photo-slideshow">
@@ -203,7 +190,6 @@
     margin-bottom: 10px;
   }
 
-  .widget-add-btn,
   .mode-toggle-btn {
     width: 30px;
     height: 30px;
@@ -219,7 +205,6 @@
     transition: transform 0.2s;
   }
 
-  .widget-add-btn:hover,
   .mode-toggle-btn:hover {
     transform: scale(1.1);
   }

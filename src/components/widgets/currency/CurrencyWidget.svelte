@@ -1,7 +1,7 @@
 <script>
-  import { onMount, onDestroy } from 'svelte';
-  import { updateWidget } from '../../../lib/stores/widgets.js';
-  import CurrencySettingsModal from './CurrencySettingsModal.svelte';
+import { onMount, onDestroy } from 'svelte';
+import { updateWidget } from '../../../lib/stores/widgets.js';
+import CurrencySettingsModal from './CurrencySettingsModal.svelte';
 
   export let widget;
 
@@ -119,14 +119,15 @@
     showSettings = true;
   }
 
-  function handleSettingsSave(event) {
-    const { baseCurrency, refreshMinutes } = event.detail;
+function handleSettingsSave(event) {
+    const { baseCurrency, refreshMinutes, targets } = event.detail;
     showSettings = false;
     updateWidget(widget.id, {
       data: {
         ...widget.data,
         baseCurrency,
-        refreshMinutes: Math.max(1, refreshMinutes)
+        refreshMinutes: Math.max(1, refreshMinutes),
+        targets: targets && targets.length > 0 ? targets : widget.data.targets
       }
     });
     loadRates();
@@ -194,6 +195,7 @@
       baseCurrency={widget.data.baseCurrency}
       refreshMinutes={widget.data.refreshMinutes}
       options={BASE_OPTIONS}
+      targets={widget.data.targets}
       on:save={handleSettingsSave}
       on:cancel={handleSettingsCancel}
     />

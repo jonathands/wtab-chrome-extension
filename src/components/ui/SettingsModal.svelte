@@ -99,7 +99,12 @@
     if (result.isConfirmed) {
       // Clear all widgets
       widgets.set([]);
-      await chrome.storage.sync.set({ widgets: [] });
+      if (chrome.storage?.local) {
+        await chrome.storage.local.set({ widgets: [] });
+      }
+      if (chrome.storage?.sync) {
+        await chrome.storage.sync.set({ widgets: [] });
+      }
 
       await Swal.fire({
         title: 'Widgets Deleted',

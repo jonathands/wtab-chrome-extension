@@ -40,20 +40,39 @@ export function updateWidget(id, updates) {
 }
 
 // Save widgets to Chrome storage
+function getStorageArea() {
+  if (typeof chrome === 'undefined' || !chrome.storage) return null;
+  if (chrome.storage.local) return chrome.storage.local;
+  return chrome.storage.sync || null;
+}
+
 async function saveWidgets() {
-  if (typeof chrome === 'undefined' || !chrome.storage) return;
+  const area = getStorageArea();
+  if (!area) return;
 
   let currentWidgets;
   widgets.subscribe(w => currentWidgets = w)();
 
-  await chrome.storage.sync.set({ widgets: currentWidgets });
+  await area.set({ widgets: currentWidgets });
 }
 
 // Load widgets from Chrome storage
 export async function loadWidgets() {
   if (typeof chrome === 'undefined' || !chrome.storage) return;
 
-  const result = await chrome.storage.sync.get(['widgets']);
+  let result = {};
+
+  if (chrome.storage.local) {
+    result = await chrome.storage.local.get(['widgets']);
+  }
+
+  if ((!result.widgets || result.widgets.length === 0) && chrome.storage.sync) {
+    const syncResult = await chrome.storage.sync.get(['widgets']);
+    if (syncResult.widgets) {
+      result = syncResult;
+    }
+  }
+
   if (result.widgets && result.widgets.length > 0) {
     widgets.set(result.widgets);
   }

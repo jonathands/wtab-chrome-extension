@@ -43,6 +43,7 @@
   if (!widget.data.refreshMinutes || widget.data.refreshMinutes < 1) widget.data.refreshMinutes = 30;
   if (!widget.data.coordinates) widget.data.coordinates = null;
   if (!widget.data.weather) widget.data.weather = null;
+  if (!widget.data.forecast) widget.data.forecast = [];
   if (!widget.data.resolvedLocation) widget.data.resolvedLocation = '';
   if (!widget.data.lastUpdated) widget.data.lastUpdated = null;
 
@@ -120,11 +121,12 @@
     return coords;
   }
 
-  async function fetchWeatherFor(coords) {
+async function fetchWeatherFor(coords) {
     const params = new URLSearchParams({
       latitude: coords.lat,
       longitude: coords.lon,
       current: 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_mean',
       temperature_unit: 'celsius',
       windspeed_unit: 'kmh',
       timezone: 'auto'
@@ -150,10 +152,32 @@
       icon: details.icon
     };
 
+    const forecast = [];
+    const times = json?.daily?.time || [];
+    const codes = json?.daily?.weather_code || [];
+    const maxTemps = json?.daily?.temperature_2m_max || [];
+    const minTemps = json?.daily?.temperature_2m_min || [];
+    const precip = json?.daily?.precipitation_probability_mean || [];
+
+    times.forEach((dateString, index) => {
+      if (index >= 3) return; // today + next two days
+      const code = codes[index];
+      const info = getWeatherDetails(code);
+      forecast.push({
+        date: dateString,
+        icon: info.icon,
+        description: info.label,
+        maxTemp: maxTemps[index],
+        minTemp: minTemps[index],
+        precip: precip[index]
+      });
+    });
+
     updateWidget(widget.id, {
       data: {
         ...widget.data,
         weather: weatherData,
+        forecast,
         lastUpdated: new Date().toISOString()
       }
     });
@@ -242,6 +266,26 @@
     return `${Math.round(value)}%`;
   }
 
+  function formatDailyTemperature(value) {
+    if (value === null || value === undefined) return '—';
+    return `${Math.round(value)}°`;
+  }
+
+  function formatPrecip(value) {
+    if (value === null || value === undefined) return '—';
+    return `${Math.round(value)}%`;
+  }
+
+  function formatDay(dateString, index) {
+    if (!dateString) return index === 0 ? 'Today' : `Day ${index + 1}`;
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return dateString;
+    const formatter = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+    if (index === 0) return 'Today';
+    if (index === 1) return 'Tomorrow';
+    return formatter.format(date);
+  }
+
   $: locationLabel = widget.data.locationMode === 'manual'
     ? (combinedManualLocation(widget.data.manualLocation) || 'Manual location')
     : (widget.data.resolvedLocation || 'Current location');
@@ -294,6 +338,25 @@
       </div>
     </div>
   </div>
+
+  {#if widget.data.forecast && widget.data.forecast.length > 0}
+    <div class="forecast-slider">
+      <div class="forecast-track">
+        {#each widget.data.forecast.slice(0, 3) as day, index}
+          <div class="forecast-card">
+            <div class="day">{formatDay(day.date, index)}</div>
+            <div class="forecast-icon">{day.icon}</div>
+            <div class="temps">
+              <span class="max">{formatDailyTemperature(day.maxTemp)}</span>
+              <span class="min">{formatDailyTemperature(day.minTemp)}</span>
+            </div>
+            <div class="precip">Rain {formatPrecip(day.precip)}</div>
+            <div class="summary">{day.description}</div>
+          </div>
+        {/each}
+      </div>
+    </div>
+  {/if}
 
   {#if showSettings}
     <WeatherSettingsModal
@@ -389,6 +452,62 @@
     flex: 1;
   }
 
+  .forecast-slider {
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .forecast-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(120px, 1fr);
+    gap: 12px;
+  }
+
+  .forecast-card {
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .forecast-card .day {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+  }
+
+  .forecast-icon {
+    font-size: 30px;
+  }
+
+  .temps {
+    display: flex;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #222;
+  }
+
+  .temps .min {
+    color: #666;
+  }
+
+  .precip {
+    font-size: 12px;
+    color: #666;
+  }
+
+  .summary {
+    font-size: 12px;
+    color: #777;
+  }
+
   .temp-block {
     display: flex;
     align-items: center;
@@ -473,6 +592,18 @@
     color: #ffaaaa;
   }
 
+  :global(body[data-theme="dark"]) .forecast-card {
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  :global(body[data-theme="dark"]) .forecast-card .day,
+  :global(body[data-theme="dark"]) .temps,
+  :global(body[data-theme="dark"]) .precip,
+  :global(body[data-theme="dark"]) .summary {
+    color: #e0e0e0;
+  }
+
   :global(body[data-theme="glass"]) .location-chip {
     background: rgba(255, 255, 255, 0.2);
     color: rgba(255, 255, 255, 0.95);
@@ -505,5 +636,18 @@
   :global(body[data-theme="glass"]) .error {
     background: rgba(255, 80, 80, 0.25);
     color: #ffdcdc;
+  }
+
+  :global(body[data-theme="glass"]) .forecast-card {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  :global(body[data-theme="glass"]) .forecast-card .day,
+  :global(body[data-theme="glass"]) .temps,
+  :global(body[data-theme="glass"]) .precip,
+  :global(body[data-theme="glass"]) .summary {
+    color: rgba(255, 255, 255, 0.9);
   }
 </style>

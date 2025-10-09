@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher, onMount, onDestroy } from 'svelte';
   import { createWidget } from '../../lib/stores/widgets.js';
+  import Icon from './Icon.svelte';
 
   export let position = null;
   export let spawnPosition = null;
@@ -12,61 +13,61 @@
       type: 'search',
       title: 'Quick Search',
       desc: 'Google or ChatGPT',
-      icon: 'M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z'
+      icon: 'magnifying-glass'
     },
     {
       type: 'note',
       title: 'Note',
       desc: 'Quick notes',
-      icon: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z'
+      icon: 'document-text'
     },
     {
       type: 'todo',
       title: 'Todo List',
       desc: 'Tasks with dates',
-      icon: 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+      icon: 'check-circle'
     },
     {
       type: 'bookmark',
       title: 'Bookmarks',
       desc: 'Favorite links',
-      icon: 'M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z'
+      icon: 'bookmark'
     },
     {
       type: 'photo',
       title: 'Photo Album',
       desc: 'Digital frame',
-      icon: 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z'
+      icon: 'photo'
     },
     {
       type: 'media',
       title: 'Media Control',
       desc: 'Control playback',
-      icon: 'M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z'
+      icon: 'play'
     },
     {
       type: 'tabcounter',
       title: 'Open Tabs Counter',
       desc: 'Live open tab count',
-      icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z'
+      icon: 'chart-bar-square'
     },
     {
       type: 'currency',
       title: 'Exchange Rates',
       desc: 'Track global currencies',
-      icon: 'M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94'
+      icon: 'arrow-path-rounded-square'
     },
     {
       type: 'weather',
       title: 'Weather',
       desc: 'Forecast with auto refresh',
-      icon: 'M3 15a4 4 0 014-4h.26A5.5 5.5 0 0112.5 6a5.5 5.5 0 015.21 3.78A4 4 0 0120 17H7a4 4 0 01-4-4z'
+      icon: 'cloud'
     },
     {
       type: 'rss',
       title: 'RSS Reader',
       desc: 'Keep up with your feeds',
-      icon: 'M4 19a2 2 0 11-2-2 2 2 0 012 2zm0-8a10 10 0 0110 10h-2A8 8 0 004 11zm0-6a16 16 0 0116 16h-2A14 14 0 004 5z'
+      icon: 'rss'
     }
   ];
 
@@ -142,9 +143,9 @@
   on:click|stopPropagation>
   {#each widgetTypes as item, index}
     <div class="add-widget-item" on:click={() => handleSelect(item.type)}>
-      <svg class="add-widget-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d={item.icon} />
-      </svg>
+      <div class="add-widget-icon">
+        <Icon name={item.icon} size={24} />
+      </div>
       <div class="add-widget-text">
         <div class="add-widget-text-title">{item.title}</div>
         <div class="add-widget-text-desc">{item.desc}</div>

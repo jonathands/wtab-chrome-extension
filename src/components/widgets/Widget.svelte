@@ -331,8 +331,13 @@
       ⋯
     </button>
   {:else}
-    <div class="widget-header" on:mousedown={handleDragStart}>
-      <div class="widget-title">{widget.data.title || 'Widget'}</div>
+    <div class="widget-header">
+      <div class="widget-title-wrapper">
+        <div class="widget-drag-handle" title="Drag to move" on:mousedown={handleDragStart}>
+          <Icon name="bars-3" size={14} />
+        </div>
+        <div class="widget-title">{widget.data.title || 'Widget'}</div>
+      </div>
       <div class="widget-header-actions">
         {#if !widget.data.hideTitle}
           <button
@@ -351,29 +356,15 @@
             title={widget.data.slideshowMode ? 'Switch to Grid' : 'Switch to Slideshow'}
             on:click|stopPropagation={handlePhotoModeToggle}
           >
-          {#if widget.data.slideshowMode}
-            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-            </svg>
-          {:else}
-            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
-            </svg>
-          {/if}
+            <Icon name={widget.data.slideshowMode ? 'squares-2x2' : 'play'} size={18} />
         </button>
         {:else if widget.type === 'currency'}
           <button class="widget-header-icon" title="Refresh now" on:click|stopPropagation={() => componentRef?.refresh?.() }>
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
-            </svg>
+            <Icon name="arrow-path-rounded-square" size={18} />
         </button>
         {:else if widget.type === 'weather'}
           <button class="widget-header-icon" title="Refresh weather" on:click|stopPropagation={() => componentRef?.refresh?.() }>
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
-            </svg>
+            <Icon name="arrow-path-rounded-square" size={18} />
         </button>
         {/if}
         {#if addItemConfig[widget.type]}
@@ -507,11 +498,33 @@
     padding: 10px;
     background: rgba(0, 0, 0, 0.05);
     border-radius: 10px 10px 0 0;
-    cursor: move;
     user-select: none;
     position: relative;
     z-index: 1;
     flex-shrink: 0;
+  }
+
+  .widget-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .widget-drag-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: move;
+    color: #999;
+    opacity: 0.6;
+    transition: opacity 0.2s, color 0.2s;
+    padding: 2px;
+  }
+
+  .widget-drag-handle:hover {
+    opacity: 1;
+    color: #666;
   }
 
   .widget-title {
@@ -737,6 +750,14 @@
     color: #e0e0e0;
   }
 
+  :global(body[data-theme="dark"]) .widget-drag-handle {
+    color: #777;
+  }
+
+  :global(body[data-theme="dark"]) .widget-drag-handle:hover {
+    color: #aaa;
+  }
+
   :global(body[data-theme="dark"]) .widget-menu-btn {
     color: #999;
   }
@@ -781,6 +802,14 @@
 
   :global(body[data-theme="glass"]) .widget-title {
     color: inherit;
+  }
+
+  :global(body[data-theme="glass"]) .widget-drag-handle {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  :global(body[data-theme="glass"]) .widget-drag-handle:hover {
+    color: rgba(255, 255, 255, 0.9);
   }
 
   :global(body[data-theme="glass"]) .widget-menu-btn {

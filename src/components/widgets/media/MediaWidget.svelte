@@ -229,8 +229,9 @@
         {#if mediaInfo.favIconUrl}
           <img class="media-favicon" src={mediaInfo.favIconUrl} alt="" aria-hidden="true" />
         {/if}
-        <button class="media-host" type="button" on:click={focusActiveTab} title="Open tab">
-          {mediaInfo.host}
+        <span class="media-host">{mediaInfo.host}</span>
+        <button class="media-focus-btn" type="button" on:click={focusActiveTab} title="Go to tab" aria-label="Focus tab playing media">
+          <Icon name="arrow-top-right-on-square" size={14} />
         </button>
         {#if mediaInfo.total > 1}
           <span class="media-count">{mediaInfo.index + 1} / {mediaInfo.total}</span>
@@ -362,15 +363,24 @@
   .media-host {
     font-size: 11px;
     color: #666;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    text-decoration: underline;
   }
 
-  .media-host:hover {
-    color: #444;
+  .media-focus-btn {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    color: var(--accent-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, opacity 0.2s;
+    opacity: 0.7;
+  }
+
+  .media-focus-btn:hover {
+    opacity: 1;
+    transform: translateY(-1px);
   }
 
   .media-count {
@@ -395,6 +405,10 @@
 
   :global(body[data-theme="dark"]) .media-host {
     color: #ccc;
+  }
+
+  :global(body[data-theme="dark"]) .media-focus-btn {
+    color: var(--accent-color);
   }
 
   :global(body[data-theme="dark"]) .media-time {
@@ -431,6 +445,10 @@
 
   :global(body[data-theme="glass"]) .media-host {
     color: rgba(255, 255, 255, 0.85);
+  }
+
+  :global(body[data-theme="glass"]) .media-focus-btn {
+    color: var(--accent-color);
   }
 
   :global(body[data-theme="glass"]) .media-time {

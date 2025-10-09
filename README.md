@@ -1,6 +1,6 @@
-# Neo Tab — A Productive Start Page
+# wTab — Widget Based New Tab Chrome Extension 
 
-Neo Tab is a Chrome new tab extension that brings a touch of Google inspiration to your start page while staying laser-focused on productivity. Drop in the widgets you care about—notes, todos, bookmarks, photos, weather, exchange rates, and more—and build a dashboard that meets you where you work.
+wTab is a Chrome new tab extension that brings a touch of the good old iGoogle inspiration to your start page. 10 drop in the widgets you care about—notes, todos, bookmarks, photos, weather, exchange rates, and more—and build a dashboard that meets you where your needs, simplified UI with shortcuts and customization settings with 3 themes.
 
 ## Highlights
 
@@ -31,7 +31,7 @@ npm install
 npm run build
 ```
 
-Load the generated `dist/` folder as an unpacked extension via `chrome://extensions` and make Neo Tab your new tab page.
+Load the generated `dist/` folder as an unpacked extension via `chrome://extensions` and make wTab your new tab page.
 
 ## Development
 
@@ -48,8 +48,8 @@ Load the generated `dist/` folder as an unpacked extension via `chrome://extensi
 
 ## Design Philosophy
 
-Neo Tab keeps the spirit of a clean Google landing page, but replaces the search box with tools that help you start the day quickly. It’s designed to be glanceable, themeable, and easy to tweak without ever leaving the browser.
+wTab keeps aims to bring some nostalgia for the iGoogle era, It’s designed to be glanceable, themeable, and easy to tweak without ever leaving the browser.
 
 ## Licensing
 
-MIT License — feel free to remix Neo Tab into your own perfect start page.
+MIT License — feel free to remix wTab into your own perfect start page.

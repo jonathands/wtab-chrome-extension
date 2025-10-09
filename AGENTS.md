@@ -48,7 +48,8 @@ neo_tab/
 │       │   └── widgets.js         # Widget management store
 │       └── utils/
 │           ├── helpers.js
-│           └── fontConfig.js
+│           ├── fontConfig.js
+│           └── accentPalette.js
 ├── dist/                          # Build output
 ├── manifest.json                  # Extension manifest
 ├── index.html
@@ -65,6 +66,7 @@ neo_tab/
 - Persists to Chrome storage (local/sync)
 - Z-index management for layering
 - Layout snapshot system (save/restore configurations)
+- Figma-style alignment guides highlight matching edges/centers while dragging widgets
 
 **Widget Structure**:
 ```javascript
@@ -96,10 +98,11 @@ neo_tab/
 
 **Settings Store** (`src/lib/stores/settings.js`)
 - Theme: light, dark, glass
-- Accent colors: blue, green, purple, red, orange, pink, teal
+- Accent colors: presets (blue, green, purple, red, orange, pink, teal) plus custom hex with live preview
 - Font families: system, arial, helvetica, georgia, times, courier, verdana, comic, roboto
 - Background modes: random, custom, solid, gradient
 - Grid snapping toggle
+- Debug visibility toggle for forced outlines
 - Persists to Chrome storage
 
 ### Theming System
@@ -121,7 +124,7 @@ Themes are applied via `data-theme` attribute on body:
 
 Glass theme uses `backdrop-filter: blur(22-26px)` throughout the UI for the frosted glass effect. All major components (widgets, modals, dropdowns, topbar) have glass theme support with transparent backgrounds.
 
-Accent colors via `data-accent` attribute.
+Accent colors are reflected via `data-accent` attribute (preset ids or `custom`) and the resolved `--accent-color` custom property.
 Font families via `data-font` attribute.
 Grid overlay via `data-grid` attribute.
 
@@ -129,6 +132,8 @@ Grid overlay via `data-grid` attribute.
 
 - `applyBackground` now assigns a monotonically increasing request id so late-loading images can’t overwrite the user’s current choice.
 - The function also stamps `document.body.dataset.backgroundMode`, making it easy for components to branch styles by active mode.
+- Gradient mode exposes both presets and a free-form textarea: users can paste any valid CSS gradient string, which is stored verbatim so `gradientMap` fallbacks aren’t required.
+- A global help modal (`HelpModal.svelte`) is launched from the `?` FAB near the add/settings controls; it offers slide-based guidance on UI, settings, shortcuts, and widget behaviors.
 
 ## Development Commands
 
@@ -208,6 +213,7 @@ npm run preview          # Preview production build
 - Theme-specific CSS via `body[data-theme="..."]`
 - Glassmorphism uses `backdrop-filter: blur()`
 - Grid overlay uses pseudo-element with `mix-blend-mode`
+- Debug outlines can be forced via Settings → Debug & Maintenance, outlining widgets and their content using `body[data-debug-outline="on"]`.
 
 ### Text Selection
 - **Global**: Text selection is disabled (`user-select: none`) on the body to prevent selecting background text

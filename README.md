@@ -7,7 +7,7 @@ Neo Tab is a Chrome new tab extension that brings a touch of Google inspiration 
 - **Widget-Driven Layout**: Drag, resize, hide frames, and snap widgets to a grid. Widgets now carry a z-index—click any card to bring it to the front.
 - **Layout snapshots**: Save named layouts, restore them later, or delete them from Settings → Debug & Maintenance.
 - **Search everywhere**: Quick Search supports Google, ChatGPT, and custom providers via a lightweight settings modal—buttons use provider icons for typo-free searches.
-- **Gorgeous backgrounds**: Choose random imagery, your own photos, solid colours, or gradient presets—background swaps now respect your selection even if older random fetches finish later.
+- **Gorgeous backgrounds**: Choose random imagery, your own photos, solid colours, or gradient presets—background swaps now respect your selection even if older random fetches finish later, and you can hand-edit the gradient CSS right inside Settings.
 - **Hide-frame polish**: Frame-free widgets auto-center their content, keep media controls solid, and add subtle accent glows so floating layouts stay legible on any photo.
 - **Quick theme controls**: Switch between Light, Dark, or Glass themes, pick an accent colour, and fine-tune the font.
 - **One-click exports**: Download your settings or widget layout, or reset everything from the maintenance tab.
@@ -43,6 +43,8 @@ Load the generated `dist/` folder as an unpacked extension via `chrome://extensi
 - **Right-click menu**: Right-click the canvas to open the Add Widget menu at the cursor and drop widgets where you need them.
 - **Frame hiding**: Use the widget menu to hide the frame—on hover you’ll still see the floating menu button for quick access.
 - **Keyboard**: Many widgets listen for numeric shortcuts—press `1`–`9` (or `Q` for the 10th slot) inside the Add Widget menu, and use Enter across search and todos so you can fly without a mouse.
+- **Help overlay**: Tap the new `?` button near the add/settings controls for a quick tour covering UI basics, settings, shortcuts, and widget tips.
+- **Debug**: Visit Settings → Debug & Maintenance and toggle *Force Outlines* to outline each widget and its content while troubleshooting layouts.
 
 ## Design Philosophy
 

@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.21",
+    "dompurify": "^3.2.7",
+    "simple-icons": "^15.16.1",
     "sweetalert2": "^11.24.1"
   }
 }

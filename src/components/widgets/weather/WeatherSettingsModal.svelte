@@ -26,17 +26,39 @@
   function handleCancel() {
     dispatch('cancel');
   }
+
+  function handleBackdropClick(event) {
+    if (event.target === event.currentTarget) {
+      handleCancel();
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    handleSave();
+  }
 </script>
 
-<div class="modal" role="dialog" aria-modal="true">
-  <div class="modal-content">
+<div
+  class="weather-settings-backdrop"
+  role="presentation"
+  on:click={handleBackdropClick}
+>
+  <form
+    class="weather-settings"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Weather settings"
+    on:submit={handleSubmit}
+  >
     <header>
       <h3>Weather Settings</h3>
-      <button class="close" on:click={handleCancel} aria-label="Close">×</button>
+      <button type="button" class="close" on:click={handleCancel} aria-label="Close">×</button>
     </header>
 
-    <div class="body">
-      <div class="mode-options">
+    <section>
+      <fieldset class="mode-options">
+        <legend>Location mode</legend>
         <label class:active={localMode === 'geo'}>
           <input type="radio" value="geo" bind:group={localMode} />
           Use device location
@@ -45,7 +67,7 @@
           <input type="radio" value="manual" bind:group={localMode} />
           Set location manually
         </label>
-      </div>
+      </fieldset>
 
       {#if localMode === 'manual'}
         <div class="manual-fields">
@@ -71,72 +93,89 @@
         Refresh interval (minutes)
         <input type="number" min="1" max="180" bind:value={localRefresh} />
       </label>
-    </div>
+    </section>
 
     <footer>
-      <button class="ghost" on:click={handleCancel}>Cancel</button>
-      <button class="primary" on:click={handleSave}>Save</button>
+      <button type="button" class="btn cancel" on:click={handleCancel}>Cancel</button>
+      <button type="submit" class="btn save">Save</button>
     </footer>
-  </div>
+  </form>
 </div>
 
 <style>
-  .modal {
-    position: absolute;
+  .weather-settings-backdrop {
+    position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(12, 16, 28, 0.52);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 70;
+    z-index: 3000;
   }
 
-  .modal-content {
-    width: min(360px, 92vw);
-    background: rgba(255, 255, 255, 0.97);
-    border-radius: 14px;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
+  .weather-settings {
+    width: min(400px, 92vw);
+    max-height: 78vh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    gap: 18px;
+    padding: 22px 24px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 24px 48px rgba(15, 24, 40, 0.22);
   }
 
-  header {
+  .weather-settings header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 18px 22px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    justify-content: space-between;
   }
 
-  h3 {
+  .weather-settings h3 {
     margin: 0;
-    font-size: 17px;
-    font-weight: 600;
-    color: #333;
+    font-size: 18px;
+    font-weight: 650;
+    color: #1f2433;
   }
 
   .close {
     border: none;
     background: none;
-    color: #666;
+    color: rgba(31, 36, 51, 0.55);
     font-size: 24px;
     cursor: pointer;
     line-height: 1;
     padding: 0;
+    transition: color 0.2s;
   }
 
-  .body {
+  .close:hover {
+    color: rgba(31, 36, 51, 0.82);
+  }
+
+  .weather-settings section {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding: 20px 22px;
+    overflow-y: auto;
+    padding-right: 2px;
   }
 
-  .mode-options {
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+
+  legend {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(33, 39, 55, 0.62);
   }
 
   .mode-options label {
@@ -145,26 +184,26 @@
     gap: 10px;
     font-weight: 600;
     font-size: 13px;
-    color: #444;
-    padding: 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: rgba(33, 39, 55, 0.85);
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(26, 34, 48, 0.12);
     cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+
+  .mode-options label:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 50%, rgba(26, 34, 48, 0.2));
   }
 
   .mode-options label.active {
     border-color: var(--accent-color);
-    background: color-mix(in srgb, var(--accent-color) 12%, #ffffff 88%);
+    background: color-mix(in srgb, var(--accent-color) 14%, rgba(255, 255, 255, 0.96));
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--accent-color) 22%, transparent);
   }
 
   .mode-options input[type="radio"] {
     accent-color: var(--accent-color);
-  }
-
-  .manual-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
   }
 
   label {
@@ -173,127 +212,156 @@
     gap: 6px;
     font-size: 12px;
     font-weight: 600;
-    color: #555;
+    color: rgba(33, 39, 55, 0.82);
   }
 
   input[type="text"],
   input[type="number"] {
-    padding: 9px 12px;
-    border-radius: 9px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(26, 34, 48, 0.12);
     font-size: 14px;
-    background: rgba(255, 255, 255, 0.95);
+    background: rgba(255, 255, 255, 0.98);
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
 
-  .refresh-field {
-    margin-top: 6px;
+  input[type="text"]:focus,
+  input[type="number"]:focus {
+    border-color: color-mix(in srgb, var(--accent-color) 70%, rgba(26, 34, 48, 0.25));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 25%, transparent);
+    outline: none;
+  }
+
+  .manual-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .hint {
     margin: 0;
     font-size: 11px;
-    color: #888;
+    color: rgba(55, 62, 82, 0.65);
   }
 
   footer {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    padding: 16px 22px;
-    background: rgba(0, 0, 0, 0.03);
   }
 
-  .primary,
-  .ghost {
-    border-radius: 10px;
+  .btn {
     border: none;
-    padding: 10px 16px;
+    border-radius: 10px;
+    padding: 10px 18px;
     font-weight: 600;
     cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
   }
 
-  .ghost {
-    background: rgba(0, 0, 0, 0.05);
-    color: #555;
+  .btn.cancel {
+    background: rgba(26, 34, 48, 0.08);
+    color: rgba(33, 39, 55, 0.85);
   }
 
-  .primary {
+  .btn.cancel:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(26, 34, 48, 0.18);
+  }
+
+  .btn.save {
     background: var(--accent-color);
     color: #fff;
   }
 
-  .primary:hover {
-    opacity: 0.9;
+  .btn.save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px color-mix(in srgb, var(--accent-color) 35%, transparent);
   }
 
-  .ghost:hover {
-    background: rgba(0, 0, 0, 0.08);
+  :global(body[data-theme="dark"]) .weather-settings-backdrop {
+    background: rgba(6, 10, 18, 0.72);
   }
 
-  :global(body[data-theme="dark"]) .modal-content {
-    background: rgba(25, 25, 25, 0.97);
+  :global(body[data-theme="dark"]) .weather-settings {
+    background: rgba(24, 26, 38, 0.95);
+    color: #f2f3f8;
+    box-shadow: 0 26px 52px rgba(4, 6, 12, 0.55);
   }
 
-  :global(body[data-theme="dark"]) h3,
-  :global(body[data-theme="dark"]) label,
-  :global(body[data-theme="dark"]) .mode-options label {
-    color: #eee;
+  :global(body[data-theme="dark"]) .weather-settings h3,
+  :global(body[data-theme="dark"]) legend {
+    color: rgba(241, 244, 255, 0.92);
   }
 
-  :global(body[data-theme="dark"]) .mode-options label {
-    border-color: rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  :global(body[data-theme="dark"]) .mode-options label.active {
-    background: color-mix(in srgb, var(--accent-color) 18%, rgba(0, 0, 0, 0.75));
+  :global(body[data-theme="dark"]) label {
+    color: rgba(231, 234, 255, 0.78);
   }
 
   :global(body[data-theme="dark"]) input[type="text"],
   :global(body[data-theme="dark"]) input[type="number"] {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #f0f0f0;
+    background: rgba(12, 16, 28, 0.72);
+    border-color: rgba(136, 148, 196, 0.28);
+    color: #f0f4ff;
+  }
+
+  :global(body[data-theme="dark"]) .mode-options label {
+    border-color: rgba(136, 148, 196, 0.25);
+    background: rgba(18, 22, 34, 0.82);
+    color: rgba(236, 239, 255, 0.88);
+  }
+
+  :global(body[data-theme="dark"]) .mode-options label.active {
+    background: color-mix(in srgb, var(--accent-color) 24%, rgba(12, 16, 28, 0.92));
   }
 
   :global(body[data-theme="dark"]) .hint {
-    color: #999;
+    color: rgba(200, 206, 230, 0.68);
   }
 
-  :global(body[data-theme="dark"]) .ghost {
-    background: rgba(255, 255, 255, 0.1);
-    color: #e5e5e5;
+  :global(body[data-theme="dark"]) .btn.cancel {
+    background: rgba(136, 148, 196, 0.22);
+    color: rgba(241, 244, 255, 0.9);
   }
 
-  :global(body[data-theme="dark"]) footer {
-    background: rgba(255, 255, 255, 0.05);
+  :global(body[data-theme="glass"]) .weather-settings-backdrop {
+    backdrop-filter: blur(10px);
   }
 
-  :global(body[data-theme="glass"]) .modal-content {
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(20px);
+  :global(body[data-theme="glass"]) .weather-settings {
+    background: var(--glass-surface-strong);
+    border: 1px solid var(--glass-border-strong);
+    color: rgba(245, 248, 255, 0.95);
   }
 
-  :global(body[data-theme="glass"]) h3,
-  :global(body[data-theme="glass"]) label,
-  :global(body[data-theme="glass"]) .mode-options label {
-    color: rgba(255, 255, 255, 0.95);
+  :global(body[data-theme="glass"]) legend,
+  :global(body[data-theme="glass"]) label {
+    color: rgba(245, 248, 255, 0.9);
   }
 
   :global(body[data-theme="glass"]) input[type="text"],
   :global(body[data-theme="glass"]) input[type="number"] {
-    background: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.25);
-    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--glass-border);
+    color: rgba(255, 255, 255, 0.95);
   }
 
-  :global(body[data-theme="glass"]) .ghost {
-    background: rgba(255, 255, 255, 0.25);
-    color: rgba(255, 255, 255, 0.9);
+  :global(body[data-theme="glass"]) .mode-options label {
+    border-color: color-mix(in srgb, var(--glass-border) 70%, rgba(255, 255, 255, 0.2));
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(245, 248, 255, 0.92);
   }
 
-  :global(body[data-theme="glass"]) footer {
-    background: rgba(255, 255, 255, 0.18);
+  :global(body[data-theme="glass"]) .mode-options label.active {
+    background: color-mix(in srgb, var(--accent-color) 20%, rgba(255, 255, 255, 0.18));
+  }
+
+  :global(body[data-theme="glass"]) .btn.cancel {
+    background: rgba(255, 255, 255, 0.24);
+    color: rgba(245, 248, 255, 0.92);
+  }
+
+  :global(body[data-theme="glass"]) .btn.save {
+    background: color-mix(in srgb, var(--accent-color) 88%, rgba(255, 255, 255, 0.18));
   }
 </style>

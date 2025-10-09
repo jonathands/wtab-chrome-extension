@@ -132,4 +132,26 @@
     background: rgba(0, 0, 0, 0.35);
     color: rgba(255, 255, 255, 0.9);
   }
+
+  /* Hide frame mode - make bookmarks less transparent */
+  :global(.widget.hide-frame) .bookmark-item {
+    background: rgba(255, 255, 255, 0.85) !important;
+  }
+
+  :global(body[data-theme="dark"] .widget.hide-frame) .bookmark-item {
+    background: rgba(255, 255, 255, 0.35) !important;
+  }
+
+  :global(body[data-theme="glass"] .widget.hide-frame) .bookmark-item {
+    background: rgba(255, 255, 255, 0.35) !important;
+    backdrop-filter: blur(16px);
+  }
+
+  :global(.widget.hide-frame) .bookmark-grid {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    max-width: 540px;
+    margin: 0 auto;
+    width: 100%;
+    justify-items: stretch;
+  }
 </style>

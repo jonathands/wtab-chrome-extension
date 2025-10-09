@@ -2,41 +2,38 @@
 import { onMount, onDestroy } from 'svelte';
 import { updateWidget } from '../../../lib/stores/widgets.js';
 import CurrencySettingsModal from './CurrencySettingsModal.svelte';
+import {
+  DEFAULT_BASE_CURRENCY,
+  DEFAULT_TARGET_CURRENCIES,
+  BASE_CURRENCY_OPTIONS,
+  getCurrencyInfo
+} from './currencyConfig.js';
+import { fetchWithTimeout } from '../../../lib/utils/helpers.js';
 
   export let widget;
 
-  const DEFAULT_TARGETS = ['EUR', 'GBP', 'JPY', 'CAD', 'BTC', 'ETH'];
-  const BASE_OPTIONS = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'BTC'];
-  const CURRENCY_INFO = {
-    USD: { symbol: '$', label: 'US Dollar' },
-    EUR: { symbol: '€', label: 'Euro' },
-    GBP: { symbol: '£', label: 'British Pound' },
-    JPY: { symbol: '¥', label: 'Japanese Yen' },
-    CAD: { symbol: 'C$', label: 'Canadian Dollar' },
-    AUD: { symbol: 'A$', label: 'Australian Dollar' },
-    BTC: { symbol: '₿', label: 'Bitcoin' },
-    ETH: { symbol: 'Ξ', label: 'Ethereum' }
-  };
-
   if (!widget.data.title) widget.data.title = 'Exchange Rates';
-  if (!widget.data.baseCurrency) widget.data.baseCurrency = 'USD';
-  if (!widget.data.targets) widget.data.targets = DEFAULT_TARGETS;
+  if (!widget.data.baseCurrency) widget.data.baseCurrency = DEFAULT_BASE_CURRENCY;
+  if (!widget.data.targets) widget.data.targets = DEFAULT_TARGET_CURRENCIES;
   if (!widget.data.refreshMinutes || widget.data.refreshMinutes < 1) widget.data.refreshMinutes = 5;
   if (!widget.data.rates) widget.data.rates = {};
   if (!widget.data.previousRates) widget.data.previousRates = {};
   if (!widget.data.lastUpdated) widget.data.lastUpdated = null;
+  if (!widget.data.customCurrencies) widget.data.customCurrencies = [];
 
   let isLoading = false;
   let error = null;
   let refreshTimer;
   let showSettings = false;
+  let isRefreshing = false;
 
   async function loadRates() {
     isLoading = true;
+    isRefreshing = true;
     error = null;
 
     try {
-      const response = await fetch(`https://api.coinbase.com/v2/exchange-rates?currency=${widget.data.baseCurrency}`);
+      const response = await fetchWithTimeout(`https://api.coinbase.com/v2/exchange-rates?currency=${widget.data.baseCurrency}`, {}, 10000);
       if (!response.ok) {
         throw new Error(`Request failed with status ${response.status}`);
       }
@@ -44,7 +41,10 @@ import CurrencySettingsModal from './CurrencySettingsModal.svelte';
       const data = json?.data?.rates || {};
 
       const filtered = {};
-      widget.data.targets.forEach((symbol) => {
+      const targetSet = new Set(widget.data.targets);
+      widget.data.customCurrencies.forEach(code => targetSet.add(code));
+
+      targetSet.forEach((symbol) => {
         if (data[symbol]) {
           filtered[symbol] = data[symbol];
         }
@@ -63,6 +63,10 @@ import CurrencySettingsModal from './CurrencySettingsModal.svelte';
       error = err.message || 'Failed to load rates';
     } finally {
       isLoading = false;
+      // Keep animation visible for at least 600ms
+      setTimeout(() => {
+        isRefreshing = false;
+      }, 600);
     }
   }
 
@@ -86,7 +90,10 @@ import CurrencySettingsModal from './CurrencySettingsModal.svelte';
     }
   });
 
-  $: scheduleRefresh();
+  // Only reschedule when refresh interval changes
+  $: if (widget.data.refreshMinutes) {
+    scheduleRefresh();
+  }
 
   function formatRate(rate) {
     if (!rate) return '—';
@@ -97,12 +104,13 @@ import CurrencySettingsModal from './CurrencySettingsModal.svelte';
   }
 
   function getCurrencyLabel(code) {
-    const info = CURRENCY_INFO[code] || {};
-    return info.symbol ? `${info.symbol} ${code}` : code;
+    const info = getCurrencyInfo(code);
+    if (info?.symbol) return `${info.symbol} ${code}`;
+    return code;
   }
 
   function describeBase(code) {
-    const info = CURRENCY_INFO[code];
+    const info = getCurrencyInfo(code);
     if (!info) return code;
     return `${info.label} (${info.symbol})`;
   }
@@ -120,57 +128,67 @@ import CurrencySettingsModal from './CurrencySettingsModal.svelte';
   }
 
 function handleSettingsSave(event) {
-    const { baseCurrency, refreshMinutes, targets } = event.detail;
+    const { baseCurrency, refreshMinutes, targets, customCurrencies } = event.detail;
     showSettings = false;
+    const uniqueTargets = Array.from(new Set((targets && targets.length > 0 ? targets : widget.data.targets)));
+    const uniqueCustom = Array.from(new Set(customCurrencies || []));
+    const cleanedBase = baseCurrency || DEFAULT_BASE_CURRENCY;
     updateWidget(widget.id, {
       data: {
         ...widget.data,
-        baseCurrency,
+        baseCurrency: cleanedBase,
         refreshMinutes: Math.max(1, refreshMinutes),
-        targets: targets && targets.length > 0 ? targets : widget.data.targets
+        targets: uniqueTargets,
+        customCurrencies: uniqueCustom
       }
     });
     loadRates();
     scheduleRefresh();
-  }
+}
 
-  function handleSettingsCancel() {
-    showSettings = false;
-  }
+function handleSettingsCancel() {
+  showSettings = false;
+}
+
+export function openSettings() {
+  showSettings = true;
+}
+
+export function refresh() {
+  loadRates();
+}
 
   $: lastUpdatedDisplay = widget.data.lastUpdated
     ? new Date(widget.data.lastUpdated).toLocaleTimeString()
     : '—';
+
+  // Combine targets and custom currencies for display
+  $: allDisplayCurrencies = [...new Set([...widget.data.targets, ...widget.data.customCurrencies])];
 </script>
 
 <div class="currency-widget">
-  <div class="header-row">
-    <div class="base-info">
-      <span class="base-chip">Base: {describeBase(widget.data.baseCurrency)}</span>
-      <span class="timestamp">Last update {lastUpdatedDisplay}</span>
-    </div>
-    <div class="icon-buttons">
-      <button class="icon-btn" title="Refresh now" on:click={loadRates} disabled={isLoading}>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+
+  <div class="header-info">
+    <span class="base-chip">{widget.data.baseCurrency}</span>
+    <span class="timestamp">
+      {#if isRefreshing}
+        <svg class="refresh-icon spinning" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
         </svg>
-      </button>
-      <button class="icon-btn" title="Settings" on:click={toggleSettings}>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3a1.5 1.5 0 00-1.473 1.224l-.153.917a1.5 1.5 0 01-1.046 1.18l-.862.258a1.5 1.5 0 00-.948 1.948L5.7 9.9a1.5 1.5 0 010 1.2l-.432 1.073a1.5 1.5 0 00.948 1.948l.862.258a1.5 1.5 0 011.046 1.18l.153.917A1.5 1.5 0 009.75 21h4.5a1.5 1.5 0 001.473-1.224l.153-.917a1.5 1.5 0 011.046-1.18l.862-.258a1.5 1.5 0 00.948-1.948L18.3 11.1a1.5 1.5 0 010-1.2l.432-1.073a1.5 1.5 0 00-.948-1.948l-.862-.258a1.5 1.5 0 01-1.046-1.18l-.153-.917A1.5 1.5 0 0014.25 3h-4.5z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      </button>
-    </div>
+      {/if}
+      Updated {lastUpdatedDisplay}
+    </span>
+    <span class="source">Coinbase</span>
   </div>
+
 
   {#if error}
     <div class="error">{error}</div>
   {/if}
 
   <div class="rates-grid">
-    {#each widget.data.targets as symbol}
+    {#each allDisplayCurrencies as symbol}
       <div class="rate-card">
         <div class="rate-header">
           <span class="rate-code">{symbol}</span>
@@ -184,7 +202,6 @@ function handleSettingsSave(event) {
             {/if}
           </span>
         </div>
-        <div class="rate-symbol">{getCurrencyLabel(symbol)}</div>
         <div class="rate-value">{formatRate(widget.data.rates[symbol])}</div>
       </div>
     {/each}
@@ -194,8 +211,9 @@ function handleSettingsSave(event) {
     <CurrencySettingsModal
       baseCurrency={widget.data.baseCurrency}
       refreshMinutes={widget.data.refreshMinutes}
-      options={BASE_OPTIONS}
+      options={[...new Set([...BASE_CURRENCY_OPTIONS, ...widget.data.targets, ...widget.data.customCurrencies])].sort()}
       targets={widget.data.targets}
+      customCurrencies={widget.data.customCurrencies}
       on:save={handleSettingsSave}
       on:cancel={handleSettingsCancel}
     />
@@ -211,67 +229,56 @@ function handleSettingsSave(event) {
     height: 100%;
   }
 
-  .header-row {
+  .header-info {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
-  .base-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
   }
 
   .base-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 18px;
-    background: rgba(0, 0, 0, 0.06);
-    font-size: 12px;
-    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.08);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
     color: #333;
   }
 
   .timestamp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 11px;
     color: #777;
   }
 
-  .icon-buttons {
-    display: flex;
-    gap: 6px;
+  .refresh-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--accent-color);
   }
 
-  .icon-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(0, 0, 0, 0.08);
-    color: #333;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.2s, opacity 0.2s;
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
 
-  .icon-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
+  .spinning {
+    animation: spin 0.6s linear infinite;
   }
 
-  .icon-btn svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .icon-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
+  .source {
+    font-size: 11px;
+    color: #999;
+    margin-left: auto;
   }
 
   .rates-grid {
@@ -287,7 +294,7 @@ function handleSettingsSave(event) {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 14px;
+    padding: 14px 14px 10px 14px;
     border-radius: 12px;
     background: rgba(0, 0, 0, 0.04);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
@@ -323,11 +330,6 @@ function handleSettingsSave(event) {
     color: #999;
   }
 
-  .rate-symbol {
-    font-size: 12px;
-    color: #666;
-  }
-
   .rate-value {
     font-size: 22px;
     font-weight: 600;
@@ -343,7 +345,7 @@ function handleSettingsSave(event) {
   }
 
   :global(body[data-theme="dark"]) .base-chip {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.12);
     color: #eee;
   }
 
@@ -351,9 +353,8 @@ function handleSettingsSave(event) {
     color: #999;
   }
 
-  :global(body[data-theme="dark"]) .icon-btn {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ddd;
+  :global(body[data-theme="dark"]) .source {
+    color: #777;
   }
 
   :global(body[data-theme="dark"]) .rate-card {
@@ -362,7 +363,6 @@ function handleSettingsSave(event) {
   }
 
   :global(body[data-theme="dark"]) .rate-code,
-  :global(body[data-theme="dark"]) .rate-symbol,
   :global(body[data-theme="dark"]) .rate-value {
     color: #f2f2f2;
   }
@@ -380,9 +380,8 @@ function handleSettingsSave(event) {
     color: rgba(255, 255, 255, 0.75);
   }
 
-  :global(body[data-theme="glass"]) .icon-btn {
-    background: rgba(255, 255, 255, 0.25);
-    color: rgba(255, 255, 255, 0.9);
+  :global(body[data-theme="glass"]) .source {
+    color: rgba(255, 255, 255, 0.65);
   }
 
   :global(body[data-theme="glass"]) .rate-card {
@@ -391,9 +390,12 @@ function handleSettingsSave(event) {
     backdrop-filter: blur(10px);
   }
 
-  :global(body[data-theme="glass"]) .rate-symbol,
   :global(body[data-theme="glass"]) .rate-value {
     color: #fff;
+  }
+
+  :global(body[data-theme="glass"]) .rate-code {
+    color: rgba(255, 255, 255, 0.95);
   }
 
   :global(body[data-theme="glass"]) .rate-indicator.same {

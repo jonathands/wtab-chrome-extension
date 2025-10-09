@@ -46,6 +46,31 @@
     });
     dispatch('action');
   }
+
+  function openSearchSettings() {
+    dispatch('action');
+    dispatch('openSearchSettings');
+  }
+
+  function openCurrencySettings() {
+    dispatch('action');
+    dispatch('openCurrencySettings');
+  }
+
+  function refreshCurrency() {
+    dispatch('action');
+    dispatch('refreshCurrency');
+  }
+
+  function openWeatherSettings() {
+    dispatch('action');
+    dispatch('openWeatherSettings');
+  }
+
+  function refreshWeather() {
+    dispatch('action');
+    dispatch('refreshWeather');
+  }
 </script>
 
 <div class="widget-dropdown" on:click|stopPropagation>
@@ -56,6 +81,16 @@
   <div class="dropdown-item" on:click={toggleFrame}>
     {widget.data.hideFrame ? 'Show Frame' : 'Hide Frame'}
   </div>
+
+  {#if widget.type === 'search'}
+    <div class="dropdown-item" on:click={openSearchSettings}>Search settings…</div>
+  {:else if widget.type === 'currency'}
+    <div class="dropdown-item" on:click={refreshCurrency}>Refresh rates</div>
+    <div class="dropdown-item" on:click={openCurrencySettings}>Currency settings…</div>
+  {:else if widget.type === 'weather'}
+    <div class="dropdown-item" on:click={refreshWeather}>Refresh weather</div>
+    <div class="dropdown-item" on:click={openWeatherSettings}>Weather settings…</div>
+  {/if}
 
   {#if widget.type === 'note'}
     <div class="dropdown-divider"></div>
@@ -192,32 +227,32 @@
   }
 
   :global(body[data-theme="glass"]) .widget-dropdown {
-    background: rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(20px);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #fff;
+    background: var(--glass-surface-strong);
+    backdrop-filter: blur(22px);
+    border-color: var(--glass-border-strong);
+    color: rgba(245, 248, 255, 0.95);
   }
 
   :global(body[data-theme="glass"]) .dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.12);
   }
 
   :global(body[data-theme="glass"]) .dropdown-label {
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--glass-muted);
   }
 
   :global(body[data-theme="glass"]) .dropdown-select {
-    background: rgba(255, 255, 255, 0.25);
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(245, 248, 255, 0.92);
+    border-color: var(--glass-border);
   }
 
   :global(body[data-theme="glass"]) .dropdown-select option {
-    background: rgba(30, 30, 30, 0.95);
-    color: #e0e0e0;
+    background: rgba(16, 18, 28, 0.95);
+    color: rgba(240, 243, 255, 0.95);
   }
 
   :global(body[data-theme="glass"]) .dropdown-color-option.active {
-    border-color: #fff;
+    border-color: color-mix(in srgb, var(--accent-color) 70%, #ffffff 30%);
   }
 </style>

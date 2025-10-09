@@ -23,6 +23,7 @@
 </script>
 
 <textarea
+  id={`note-textarea-${widget.id}`}
   class="note-textarea"
   class:color-yellow={widget.data.color === 'yellow'}
   class:color-orange={widget.data.color === 'orange'}
@@ -48,6 +49,8 @@
     resize: none;
     background: transparent;
     color: #000;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .note-textarea::placeholder {

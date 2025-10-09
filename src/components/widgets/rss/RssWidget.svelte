@@ -2,6 +2,9 @@
   import { onMount, onDestroy } from 'svelte';
   import { updateWidget } from '../../../lib/stores/widgets.js';
   import RssSettingsModal from './RssSettingsModal.svelte';
+  import DOMPurify from 'dompurify';
+  import { fetchWithTimeout } from '../../../lib/utils/helpers.js';
+  import Icon from '../../ui/Icon.svelte';
 
   export let widget;
 
@@ -16,6 +19,7 @@
   let error = null;
   let refreshTimer;
   let showSettings = false;
+  let isRefreshing = false;
 
   const defaultFeeds = [
     { title: 'Google News', url: 'https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en' },
@@ -34,7 +38,7 @@
 
   async function fetchFeed(url) {
     try {
-      const response = await fetch(url);
+      const response = await fetchWithTimeout(url, {}, 15000);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const text = await response.text();
       const parser = new DOMParser();
@@ -77,12 +81,12 @@
     const feeds = ensureFeeds();
     if (!feeds.length) {
       error = 'Please add at least one feed URL';
-      mediaInfo = null;
       return;
     }
 
     const feedIndex = Math.min(Math.max(index, 0), feeds.length - 1);
     isLoading = true;
+    isRefreshing = true;
     error = null;
 
     try {
@@ -99,6 +103,10 @@
       error = err.message || 'Unable to load feed';
     } finally {
       isLoading = false;
+      // Keep animation visible for at least 600ms
+      setTimeout(() => {
+        isRefreshing = false;
+      }, 600);
     }
   }
 
@@ -178,16 +186,13 @@
     <div class="actions">
       <span class="timestamp">Updated {lastUpdatedDisplay}</span>
       <button class="icon-btn" title="Refresh" on:click={() => refreshFeed()} disabled={isLoading}>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+        <svg class:spinning={isRefreshing} viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
         </svg>
       </button>
       <button class="icon-btn" title="Manage feeds" on:click={() => showSettings = true}>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h3a1.5 1.5 0 011.5 1.5v.75a2.25 2.25 0 01-2.25 2.25h-3A2.25 2.25 0 018.25 8.25V8a2 2 0 012-2zm0 12h3a1.5 1.5 0 001.5-1.5v-.75a2.25 2.25 0 00-2.25-2.25h-3A2.25 2.25 0 007.5 15.75V16a2 2 0 002 2z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
-        </svg>
+        <Icon name="cog" size={18} strokeWidth={1.6} />
       </button>
     </div>
   </div>
@@ -209,7 +214,7 @@
         <a class="entry" href={entry.link} target="_blank" rel="noopener noreferrer">
           <div class="entry-title">{entry.title}</div>
           {#if entry.description}
-            <div class="entry-summary">{@html entry.description}</div>
+            <div class="entry-summary">{@html DOMPurify.sanitize(entry.description, { ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br'], ALLOWED_ATTR: [] })}</div>
           {/if}
           {#if entry.pubDate}
             <div class="entry-date">{formatDate(entry.pubDate)}</div>
@@ -263,8 +268,9 @@
 
   .feed-tabs button.active {
     border-color: var(--accent-color);
-    color: var(--accent-color);
-    background: color-mix(in srgb, var(--accent-color) 12%, #ffffff 88%);
+    color: #fff;
+    background: var(--accent-color);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-color) 35%, transparent);
   }
 
   .actions {
@@ -302,6 +308,19 @@
     height: 18px;
   }
 
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .spinning {
+    animation: spin 0.6s linear infinite;
+  }
+
   .icon-btn:hover:not(:disabled) {
     transform: translateY(-1px);
   }
@@ -335,7 +354,7 @@
   .entry-title {
     font-size: 14px;
     font-weight: 600;
-    color: #222;
+    color: #1f2433;
   }
 
   .entry-summary {
@@ -379,6 +398,9 @@
 
   :global(body[data-theme="dark"]) .feed-tabs button.active {
     color: #fff;
+    background: color-mix(in srgb, var(--accent-color) 70%, #222 30%);
+    border-color: var(--accent-color);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-color) 45%, transparent);
   }
 
   :global(body[data-theme="dark"]) .timestamp {
@@ -415,28 +437,40 @@
     color: rgba(255, 255, 255, 0.85);
   }
 
+  :global(body[data-theme="glass"]) .feed-tabs button.active {
+    background: color-mix(in srgb, var(--accent-color) 65%, rgba(255, 255, 255, 0.2));
+    border-color: color-mix(in srgb, var(--accent-color) 80%, rgba(255, 255, 255, 0.4));
+    color: #fff;
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-color) 45%, transparent);
+  }
+
   :global(body[data-theme="glass"]) .timestamp {
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(220, 225, 240, 0.72);
   }
 
   :global(body[data-theme="glass"]) .icon-btn {
-    background: rgba(255, 255, 255, 0.25);
-    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(245, 248, 255, 0.92);
   }
 
   :global(body[data-theme="glass"]) .entry {
-    background: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(12px);
+    background: var(--glass-surface);
+    color: rgba(245, 248, 255, 0.95);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+  }
+
+  :global(body[data-theme="glass"]) .entry-title {
+    color: rgba(255, 255, 255, 0.98);
   }
 
   :global(body[data-theme="glass"]) .entry-summary,
   :global(body[data-theme="glass"]) .entry-date {
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--glass-muted);
   }
 
   :global(body[data-theme="glass"]) .error {
-    background: rgba(255, 80, 80, 0.25);
-    color: #ffdcdc;
+    background: rgba(255, 80, 80, 0.18);
+    color: #ffbcbc;
   }
 </style>

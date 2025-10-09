@@ -27,6 +27,9 @@
   let dragOffset = { x: 0, y: 0 };
   let resizeStart = { x: 0, y: 0, width: 0, height: 0 };
   let componentRef;
+  let menuWrapperRef;
+  let menuOpenUp = false;
+  let menuOpenLeft = false;
 
   const gridSize = 5;
 
@@ -44,6 +47,14 @@
       x: e.clientX - widget.x,
       y: e.clientY - widget.y
     };
+
+    dispatch('dragstart', {
+      id: widget.id,
+      x: widget.x,
+      y: widget.y,
+      width: widget.width,
+      height: widget.height
+    });
   }
 
   function handleHideFrameMouseDown(e) {
@@ -65,14 +76,38 @@
 
   function handleDrag(e) {
     if (!dragging) return;
+
+    const maxX = Math.max(0, window.innerWidth - widget.width);
+    const maxY = Math.max(0, window.innerHeight - widget.height);
+
+    const newX = snap(Math.max(0, Math.min(maxX, e.clientX - dragOffset.x)));
+    const newY = snap(Math.max(0, Math.min(maxY, e.clientY - dragOffset.y)));
+
     updateWidget(widget.id, {
-      x: snap(Math.max(0, e.clientX - dragOffset.x)),
-      y: snap(Math.max(0, e.clientY - dragOffset.y))
+      x: newX,
+      y: newY
+    });
+
+    dispatch('dragging', {
+      id: widget.id,
+      x: newX,
+      y: newY,
+      width: widget.width,
+      height: widget.height
     });
   }
 
   function handleDragEnd() {
+    if (!dragging) return;
     dragging = false;
+
+    dispatch('dragend', {
+      id: widget.id,
+      x: widget.x,
+      y: widget.y,
+      width: widget.width,
+      height: widget.height
+    });
   }
 
   function handleResizeStart(e) {
@@ -90,9 +125,13 @@
     if (!resizing) return;
     const deltaX = e.clientX - resizeStart.x;
     const deltaY = e.clientY - resizeStart.y;
+
+    const maxWidth = window.innerWidth - widget.x;
+    const maxHeight = window.innerHeight - widget.y;
+
     updateWidget(widget.id, {
-      width: snap(Math.max(250, resizeStart.width + deltaX)),
-      height: snap(Math.max(200, resizeStart.height + deltaY))
+      width: snap(Math.max(250, Math.min(maxWidth, resizeStart.width + deltaX))),
+      height: snap(Math.max(200, Math.min(maxHeight, resizeStart.height + deltaY)))
     });
   }
 
@@ -122,10 +161,32 @@
       bumpWidgetZ(widget.id);
     }
     showMenu = !showMenu;
+    if (showMenu) {
+      setTimeout(calculateMenuPosition, 0);
+    }
+  }
+
+  function calculateMenuPosition() {
+    if (!menuWrapperRef) return;
+
+    const rect = menuWrapperRef.getBoundingClientRect();
+    const dropdownHeight = 400; // max-height from CSS
+    const dropdownWidth = 180; // min-width from CSS
+
+    menuOpenUp = rect.bottom + dropdownHeight > window.innerHeight;
+    menuOpenLeft = rect.right + dropdownWidth > window.innerWidth;
   }
 
   function closeMenu() {
     showMenu = false;
+    menuOpenUp = false;
+    menuOpenLeft = false;
+  }
+
+  function handleKeyDown(event) {
+    if (event.key === 'Escape' && showMenu) {
+      closeMenu();
+    }
   }
 
   function handleMenuAction(event) {
@@ -147,8 +208,38 @@
     closeMenu();
   }
 
+  function handleOpenWeatherSettings() {
+    closeMenu();
+    componentRef?.openSettings?.();
+  }
+
+  function handleRefreshWeather() {
+    componentRef?.refresh?.();
+    closeMenu();
+  }
+
   function handleOpenAddItem(event) {
     dispatch('openAddItem', event.detail);
+  }
+
+  export function focus() {
+    // Find the appropriate element to focus based on widget type
+    if (widget.type === 'search') {
+      const searchInput = document.querySelector(`#search-${widget.id}`);
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.select?.();
+      }
+    } else if (widget.type === 'note') {
+      const noteTextarea = document.querySelector(`#note-textarea-${widget.id}`);
+      if (noteTextarea) {
+        noteTextarea.focus();
+      }
+    }
+  }
+
+  export function refresh() {
+    componentRef?.refresh?.();
   }
 
   const componentMap = {
@@ -217,6 +308,7 @@
 <svelte:window
   on:mousemove={dragging ? handleDrag : resizing ? handleResize : null}
   on:mouseup={dragging ? handleDragEnd : resizing ? handleResizeEnd : null}
+  on:keydown={handleKeyDown}
 />
 
   <div
@@ -270,30 +362,18 @@
           {/if}
         </button>
         {:else if widget.type === 'currency'}
-          <button class="widget-header-icon" title="Refresh now" on:click|stopPropagation={() => widget.component?.refresh?.() }>
+          <button class="widget-header-icon" title="Refresh now" on:click|stopPropagation={() => componentRef?.refresh?.() }>
             <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
             </svg>
-        </button>
-        <button class="widget-header-icon" title="Exchange settings" on:click|stopPropagation={() => widget.component?.openSettings?.() }>
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3a1.5 1.5 0 00-1.473 1.224l-.153.917a1.5 1.5 0 01-1.046 1.18l-.862.258a1.5 1.5 0 00-.948 1.948L5.7 9.9a1.5 1.5 0 010 1.2l-.432 1.073a1.5 1.5 0 00.948 1.948l.862.258a1.5 1.5 0 011.046 1.18l.153.917A1.5 1.5 0 009.75 21h4.5a1.5 1.5 0 001.473-1.224l.153-.917a1.5 1.5 0 011.046-1.18l.862-.258a1.5 1.5 0 00.948-1.948L18.3 11.1a1.5 1.5 0 010-1.2l.432-1.073a1.5 1.5 0 00-.948-1.948l-.862-.258a1.5 1.5 0 01-1.046-1.18l-.153-.917A1.5 1.5 0 0014.25 3h-4.5z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
         </button>
         {:else if widget.type === 'weather'}
-          <button class="widget-header-icon" title="Refresh weather" on:click|stopPropagation={() => widget.component?.refresh?.() }>
+          <button class="widget-header-icon" title="Refresh weather" on:click|stopPropagation={() => componentRef?.refresh?.() }>
             <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
             </svg>
-        </button>
-        <button class="widget-header-icon" title="Weather settings" on:click|stopPropagation={() => widget.component?.openSettings?.() }>
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h3a1.5 1.5 0 011.5 1.5v.75a2.25 2.25 0 01-2.25 2.25h-3A2.25 2.25 0 018.25 8.25V8a2 2 0 012-2zm0 12h3a1.5 1.5 0 001.5-1.5v-.75a2.25 2.25 0 00-2.25-2.25h-3A2.25 2.25 0 007.5 15.75V16a2 2 0 002 2z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
-          </svg>
         </button>
         {/if}
         {#if addItemConfig[widget.type]}
@@ -308,7 +388,7 @@
   {/if}
 
   {#if showMenu}
-    <div class="widget-menu-wrapper" class:hidden-frame={widget.data.hideFrame}>
+    <div class="widget-menu-wrapper" class:hidden-frame={widget.data.hideFrame} class:open-up={menuOpenUp} class:open-left={menuOpenLeft} bind:this={menuWrapperRef}>
       <WidgetMenu
         {widget}
         on:action={handleMenuAction}
@@ -316,6 +396,8 @@
         on:openSearchSettings={handleOpenSearchSettings}
         on:openCurrencySettings={handleOpenCurrencySettings}
         on:refreshCurrency={handleRefreshCurrency}
+        on:openWeatherSettings={handleOpenWeatherSettings}
+        on:refreshWeather={handleRefreshWeather}
       />
     </div>
   {/if}
@@ -382,27 +464,27 @@
 
   .widget-menu-fab {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 36px;
-    height: 36px;
+    top: -10px;
+    right: -10px;
+    width: 28px;
+    height: 28px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-    font-weight: bold;
-    background: rgba(0, 0, 0, 0.7);
+    font-size: 16px;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.72);
     color: #fff;
     opacity: 0;
     pointer-events: none;
-    transform: scale(0.9);
-    transition: opacity 0.2s, transform 0.2s, background 0.2s;
+    transform: scale(0.85);
+    transition: opacity 0.18s ease, transform 0.18s ease, background 0.2s;
     cursor: pointer;
     z-index: 10;
     backdrop-filter: blur(10px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
   }
 
   .widget.hide-frame:hover .widget-menu-fab,
@@ -611,6 +693,16 @@
     z-index: 1000;
   }
 
+  .widget-menu-wrapper.open-up {
+    top: auto;
+    bottom: 46px;
+  }
+
+  .widget-menu-wrapper.open-left {
+    right: auto;
+    left: 10px;
+  }
+
   .widget-menu-wrapper :global(.widget-dropdown) {
     top: 0;
     right: 0;
@@ -619,6 +711,16 @@
   .widget-menu-wrapper.hidden-frame {
     top: 48px;
     right: 12px;
+  }
+
+  .widget-menu-wrapper.hidden-frame.open-up {
+    top: auto;
+    bottom: 48px;
+  }
+
+  .widget-menu-wrapper.hidden-frame.open-left {
+    right: auto;
+    left: 12px;
   }
 
   /* Theme support */

@@ -48,25 +48,35 @@ if (!widget.data.title) widget.data.title = 'Open Tabs Counter';
 </script>
 
 <div class="tab-counter">
-  <div class="tab-count-number">{tabCount}</div>
-  <div class="tab-count-label">Open Tabs</div>
-  <button class="export-btn" on:click={exportTabs}>
-    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+  <div class="count-row">
+    <div class="tab-count-number">{tabCount}</div>
+  </div>
+  <div class="label-row">
+    <div class="tab-count-label">Open Tabs</div>
+  </div>
+  <button class="export-icon-btn" on:click={exportTabs} title="Export all open tab URLs" aria-label="Export all open tab URLs">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
       <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
     </svg>
-    Export all open tab URLs
   </button>
 </div>
 
 <style>
   .tab-counter {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 18px 20px;
+    padding: 8px 12px;
     text-align: center;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .count-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   .tab-count-number {
@@ -77,6 +87,12 @@ if (!widget.data.title) widget.data.title = 'Open Tabs Counter';
     margin-bottom: 6px;
   }
 
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   .tab-count-label {
     font-size: 14px;
     color: #666;
@@ -84,28 +100,64 @@ if (!widget.data.title) widget.data.title = 'Open Tabs Counter';
     letter-spacing: 0.8px;
   }
 
-  .export-btn {
+  .export-icon-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: color-mix(in srgb, var(--accent-color) 70%, white 30%);
+    color: #fff;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    background: var(--accent-color);
-    color: white;
-    border: none;
-    border-radius: 8px;
+    justify-content: center;
     cursor: pointer;
-    font-weight: 600;
-    font-size: 13px;
-    transition: opacity 0.2s;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s, opacity 0.2s;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .export-btn:hover {
-    opacity: 0.9;
+  .tab-counter:hover .export-icon-btn {
+    opacity: 1;
+    pointer-events: auto;
   }
 
-  .export-btn svg {
-    width: 18px;
-    height: 18px;
+  .export-icon-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    background: color-mix(in srgb, var(--accent-color) 80%, white 20%);
+  }
+
+  .export-icon-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  :global(body[data-theme="dark"]) .tab-count-label {
+    color: #bbb;
+  }
+
+  :global(body[data-theme="dark"]) .export-icon-btn {
+    background: color-mix(in srgb, var(--accent-color) 65%, #000 35%);
+  }
+
+  :global(body[data-theme="dark"]) .export-icon-btn:hover {
+    background: color-mix(in srgb, var(--accent-color) 75%, #000 25%);
+  }
+
+  :global(body[data-theme="glass"]) .tab-count-label {
+    color: rgba(220, 225, 240, 0.85);
+  }
+
+  :global(body[data-theme="glass"]) .export-icon-btn {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+  }
+
+  :global(body[data-theme="glass"]) .export-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
   }
 
   :global(.widget.hide-frame) .tab-count-label {

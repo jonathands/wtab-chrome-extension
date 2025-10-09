@@ -1,0 +1,111 @@
+export const DEFAULT_BASE_CURRENCY = 'USD';
+
+export const DEFAULT_TARGET_CURRENCIES = [
+  'EUR',
+  'GBP',
+  'JPY',
+  'CAD',
+  'AUD',
+  'CHF',
+  'CNY',
+  'BTC',
+  'ETH'
+];
+
+export const BASE_CURRENCY_OPTIONS = [
+  'USD',
+  'EUR',
+  'GBP',
+  'JPY',
+  'CAD',
+  'AUD',
+  'NZD',
+  'CHF',
+  'CNY',
+  'INR',
+  'BRL',
+  'MXN',
+  'RUB',
+  'KRW',
+  'SGD',
+  'HKD',
+  'NOK',
+  'SEK',
+  'DKK',
+  'PLN',
+  'THB',
+  'IDR',
+  'HUF',
+  'CZK',
+  'ILS',
+  'CLP',
+  'PHP',
+  'AED',
+  'COP',
+  'SAR',
+  'MYR',
+  'RON',
+  'BTC',
+  'ETH',
+  'USDT',
+  'BNB',
+  'XRP',
+  'ADA',
+  'DOGE',
+  'SOL',
+  'DOT',
+  'MATIC'
+];
+
+export const KNOWN_CURRENCY_INFO = {
+  USD: { symbol: '$', label: 'US Dollar' },
+  EUR: { symbol: '€', label: 'Euro' },
+  GBP: { symbol: '£', label: 'British Pound' },
+  JPY: { symbol: '¥', label: 'Japanese Yen' },
+  CAD: { symbol: 'C$', label: 'Canadian Dollar' },
+  AUD: { symbol: 'A$', label: 'Australian Dollar' },
+  NZD: { symbol: 'NZ$', label: 'New Zealand Dollar' },
+  CHF: { symbol: 'Fr', label: 'Swiss Franc' },
+  CNY: { symbol: '¥', label: 'Chinese Yuan' },
+  INR: { symbol: '₹', label: 'Indian Rupee' },
+  BRL: { symbol: 'R$', label: 'Brazilian Real' },
+  MXN: { symbol: 'Mex$', label: 'Mexican Peso' },
+  RUB: { symbol: '₽', label: 'Russian Ruble' },
+  KRW: { symbol: '₩', label: 'South Korean Won' },
+  SGD: { symbol: 'S$', label: 'Singapore Dollar' },
+  HKD: { symbol: 'HK$', label: 'Hong Kong Dollar' },
+  NOK: { symbol: 'kr', label: 'Norwegian Krone' },
+  SEK: { symbol: 'kr', label: 'Swedish Krona' },
+  DKK: { symbol: 'kr', label: 'Danish Krone' },
+  PLN: { symbol: 'zł', label: 'Polish Zloty' },
+  THB: { symbol: '฿', label: 'Thai Baht' },
+  IDR: { symbol: 'Rp', label: 'Indonesian Rupiah' },
+  HUF: { symbol: 'Ft', label: 'Hungarian Forint' },
+  CZK: { symbol: 'Kč', label: 'Czech Koruna' },
+  ILS: { symbol: '₪', label: 'Israeli Shekel' },
+  CLP: { symbol: 'CLP$', label: 'Chilean Peso' },
+  PHP: { symbol: '₱', label: 'Philippine Peso' },
+  AED: { symbol: 'د.إ', label: 'UAE Dirham' },
+  COP: { symbol: 'COL$', label: 'Colombian Peso' },
+  SAR: { symbol: '﷼', label: 'Saudi Riyal' },
+  MYR: { symbol: 'RM', label: 'Malaysian Ringgit' },
+  RON: { symbol: 'lei', label: 'Romanian Leu' },
+  BTC: { symbol: '₿', label: 'Bitcoin' },
+  ETH: { symbol: 'Ξ', label: 'Ethereum' },
+  USDT: { symbol: '₮', label: 'Tether' },
+  BNB: { symbol: 'BNB', label: 'Binance Coin' },
+  XRP: { symbol: 'XRP', label: 'Ripple' },
+  ADA: { symbol: '₳', label: 'Cardano' },
+  DOGE: { symbol: 'Ð', label: 'Dogecoin' },
+  SOL: { symbol: 'SOL', label: 'Solana' },
+  DOT: { symbol: 'DOT', label: 'Polkadot' },
+  MATIC: { symbol: 'MATIC', label: 'Polygon' }
+};
+
+export function getCurrencyInfo(code) {
+  if (KNOWN_CURRENCY_INFO[code]) {
+    return KNOWN_CURRENCY_INFO[code];
+  }
+  // Return basic info for unknown/custom currencies
+  return { symbol: code, label: code };
+}

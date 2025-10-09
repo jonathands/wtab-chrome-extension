@@ -11,26 +11,35 @@
     backgroundGradient,
     snapToGrid,
     showButtons,
+    forceDebugOutlines,
     toggleButtons,
     loadSettings
   } from './lib/stores/settings.js';
-  import { widgets, loadWidgets } from './lib/stores/widgets.js';
-  import { preloadCommonFonts } from './lib/utils/fontConfig.js';
+  import { widgets, loadWidgets, loadSavedLayouts } from './lib/stores/widgets.js';
+  import { preloadCommonFonts, loadGoogleFont } from './lib/utils/fontConfig.js';
   import { applyBackground } from './lib/utils/helpers.js';
+  import { ACCENT_MAP, DEFAULT_ACCENT_HEX } from './lib/utils/accentPalette.js';
 
   import TopBar from './components/layout/TopBar.svelte';
   import WidgetContainer from './components/layout/WidgetContainer.svelte';
   import SettingsModal from './components/ui/SettingsModal.svelte';
+  import HelpModal from './components/ui/HelpModal.svelte';
   import AddItemModal from './components/ui/AddItemModal.svelte';
+  import ShortcutsBar from './components/ui/ShortcutsBar.svelte';
+  import Icon from './components/ui/Icon.svelte';
 
   let showSettings = false;
+  let showHelp = false;
   let showAddItem = false;
   let addItemConfig = null;
+  let showShortcutsBar = false;
+  let altKeyTimer = null;
 
   onMount(async () => {
     preloadCommonFonts();
     await loadSettings();
     await loadWidgets();
+    await loadSavedLayouts();
 
     applyBackground({
       mode: $backgroundMode,
@@ -50,15 +59,54 @@
   });
 
   // Apply theme, accent, and font to body element
+  function normalizeAccentHex(value) {
+    if (typeof value !== 'string') return DEFAULT_ACCENT_HEX;
+    let input = value.trim();
+    if (!input) return DEFAULT_ACCENT_HEX;
+    if (!input.startsWith('#')) input = `#${input}`;
+    input = input.toUpperCase();
+    if (/^#([0-9A-F]{6})$/.test(input)) {
+      return input;
+    }
+    const shorthand = input.match(/^#([0-9A-F]{3})$/);
+    if (shorthand) {
+      const [r, g, b] = shorthand[1].split('');
+      return `#${r}${r}${g}${g}${b}${b}`;
+    }
+    return DEFAULT_ACCENT_HEX;
+  }
+
+  function resolveAccentHex(accentValue) {
+    if (typeof accentValue !== 'string') return DEFAULT_ACCENT_HEX;
+    if (accentValue.startsWith('#')) {
+      return normalizeAccentHex(accentValue);
+    }
+    return ACCENT_MAP[accentValue] || DEFAULT_ACCENT_HEX;
+  }
+
   $: if (typeof document !== 'undefined') {
+    const accentValue = $accentColor;
+    const accentHex = resolveAccentHex(accentValue);
+    const isCustomAccent = typeof accentValue === 'string' && accentValue.startsWith('#');
+    const accentKey = isCustomAccent || !ACCENT_MAP[accentValue] ? 'custom' : accentValue;
+
     document.body.setAttribute('data-theme', $theme);
-    document.body.setAttribute('data-accent', $accentColor);
+    document.body.setAttribute('data-accent', accentKey);
     document.body.setAttribute('data-font', $fontFamily);
     document.body.setAttribute('data-grid', $snapToGrid ? 'on' : 'off');
+    document.body.setAttribute('data-debug-outline', $forceDebugOutlines ? 'on' : 'off');
+    document.body.style.setProperty('--accent-color', accentHex);
+
+    // Load Google font if needed
+    loadGoogleFont($fontFamily);
   }
 
   function handleOpenSettings() {
     showSettings = true;
+  }
+
+  function handleOpenHelp() {
+    showHelp = true;
   }
 
   function handleOpenAddItem(event) {
@@ -74,22 +122,39 @@
     showAddItem = false;
     addItemConfig = null;
   }
+
+  const ALT_HOLD_DURATION_MS = 2000;
+
+  function handleKeyDown(event) {
+    if (event.key === 'Alt' && !altKeyTimer) {
+      altKeyTimer = setTimeout(() => {
+        showShortcutsBar = true;
+      }, ALT_HOLD_DURATION_MS);
+    }
+  }
+
+  function handleKeyUp(event) {
+    if (event.key === 'Alt') {
+      if (altKeyTimer) {
+        clearTimeout(altKeyTimer);
+        altKeyTimer = null;
+      }
+      showShortcutsBar = false;
+    }
+  }
 </script>
 
+<svelte:window on:keydown={handleKeyDown} on:keyup={handleKeyUp} />
+
 <div class="app">
-  <TopBar on:openSettings={handleOpenSettings} />
+  <TopBar on:openSettings={handleOpenSettings} on:openHelp={handleOpenHelp} />
   <WidgetContainer on:openAddItem={handleOpenAddItem} />
 
   <button class="toggle-buttons-btn" on:click={toggleButtons} title="Toggle buttons">
     {#if $showButtons}
-      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-      </svg>
+      <Icon name="eye-slash" size={24} />
     {:else}
-      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
+      <Icon name="eye" size={24} />
     {/if}
   </button>
 
@@ -97,9 +162,15 @@
     <SettingsModal on:close={handleCloseSettings} />
   {/if}
 
+  {#if showHelp}
+    <HelpModal on:close={() => showHelp = false} />
+  {/if}
+
   {#if showAddItem && addItemConfig}
     <AddItemModal config={addItemConfig} on:close={handleCloseAddItem} />
   {/if}
+
+  <ShortcutsBar visible={showShortcutsBar} />
 </div>
 
 <style>
@@ -125,6 +196,10 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
     position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
   }
 
   :global(*::-webkit-scrollbar) {
@@ -164,21 +239,29 @@
   }
 
   :global(body[data-theme="glass"]) {
-    scrollbar-color: color-mix(in srgb, var(--accent-color) 70%, #ffffff 30%) transparent;
+    color-scheme: dark;
+    color: rgba(245, 248, 255, 0.95);
+    scrollbar-color: color-mix(in srgb, var(--accent-color) 70%, rgba(20, 24, 36, 1) 30%) transparent;
+    --glass-surface: rgba(16, 18, 30, 0.55);
+    --glass-surface-strong: rgba(10, 12, 22, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-border-strong: rgba(255, 255, 255, 0.22);
+    --glass-hover: rgba(255, 255, 255, 0.18);
+    --glass-muted: rgba(220, 225, 240, 0.78);
   }
 
   :global(body[data-theme="glass"] *::-webkit-scrollbar-track) {
-    background: rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(20px);
+    background: rgba(12, 14, 24, 0.5);
+    backdrop-filter: blur(26px);
   }
 
   :global(body[data-theme="glass"] *::-webkit-scrollbar-thumb) {
     background: linear-gradient(
       180deg,
-      color-mix(in srgb, var(--accent-color) 75%, rgba(255, 255, 255, 0.85)),
-      color-mix(in srgb, var(--accent-color) 60%, rgba(0, 0, 0, 0.2))
+      color-mix(in srgb, var(--accent-color) 65%, rgba(12, 14, 24, 0.2) 35%),
+      color-mix(in srgb, var(--accent-color) 55%, rgba(0, 0, 0, 0.35) 45%)
     );
-    border: 2px solid rgba(255, 255, 255, 0.25);
+    border: 2px solid rgba(255, 255, 255, 0.12);
   }
 
   :global(body[data-grid="on"])::before {
@@ -197,6 +280,20 @@
     z-index: 0;
   }
 
+  :global(body[data-debug-outline="on"] .widget) {
+    outline: 2px solid rgba(255, 0, 0, 0.6) !important;
+    outline-offset: 2px !important;
+  }
+
+  :global(body[data-debug-outline="on"] .widget.hide-frame) {
+    outline-style: dashed !important;
+  }
+
+  :global(body[data-debug-outline="on"] .widget-content) {
+    outline: 1px solid rgba(255, 165, 0, 0.5) !important;
+    outline-offset: -4px !important;
+  }
+
   :global(body[data-accent="blue"]) { --accent-color: #2196F3; }
   :global(body[data-accent="green"]) { --accent-color: #4CAF50; }
   :global(body[data-accent="purple"]) { --accent-color: #9C27B0; }
@@ -207,13 +304,17 @@
 
   :global(body[data-font="system"]) { --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   :global(body[data-font="arial"]) { --font-family: Arial, sans-serif; }
-  :global(body[data-font="helvetica"]) { --font-family: Helvetica, Arial, sans-serif; }
-  :global(body[data-font="georgia"]) { --font-family: Georgia, serif; }
-  :global(body[data-font="times"]) { --font-family: "Times New Roman", Times, serif; }
-  :global(body[data-font="courier"]) { --font-family: "Courier New", Courier, monospace; }
-  :global(body[data-font="verdana"]) { --font-family: Verdana, Geneva, sans-serif; }
-  :global(body[data-font="comic"]) { --font-family: "Comic Sans MS", cursive, sans-serif; }
-  :global(body[data-font="roboto"]) { --font-family: Roboto, sans-serif; }
+  :global(body[data-font="inter"]) { --font-family: "Inter", system-ui, sans-serif; }
+  :global(body[data-font="roboto"]) { --font-family: "Roboto", Arial, sans-serif; }
+  :global(body[data-font="open-sans"]) { --font-family: "Open Sans", Arial, sans-serif; }
+  :global(body[data-font="poppins"]) { --font-family: "Poppins", Arial, sans-serif; }
+  :global(body[data-font="montserrat"]) { --font-family: "Montserrat", Arial, sans-serif; }
+  :global(body[data-font="nunito"]) { --font-family: "Nunito", Arial, sans-serif; }
+  :global(body[data-font="lora"]) { --font-family: "Lora", Georgia, serif; }
+  :global(body[data-font="playfair-display"]) { --font-family: "Playfair Display", Georgia, serif; }
+  :global(body[data-font="merriweather"]) { --font-family: "Merriweather", Georgia, serif; }
+  :global(body[data-font="roboto-mono"]) { --font-family: "Roboto Mono", "Courier New", monospace; }
+  :global(body[data-font="source-code-pro"]) { --font-family: "Source Code Pro", "Courier New", monospace; }
 
   /* Glass theme text shadows for all titles */
   :global(body[data-theme="glass"] h1),
@@ -262,8 +363,15 @@
     transform: scale(1.05);
   }
 
-  .toggle-buttons-btn svg {
-    width: 24px;
-    height: 24px;
+  /* Glass theme support for toggle button */
+  :global(body[data-theme="glass"]) .toggle-buttons-btn {
+    background: var(--glass-surface);
+    backdrop-filter: blur(26px);
+    border: 1px solid var(--glass-border);
+  }
+
+  :global(body[data-theme="glass"]) .toggle-buttons-btn:hover {
+    background: var(--glass-surface-strong);
+    border-color: var(--glass-border-strong);
   }
 </style>

@@ -1,4 +1,4 @@
-import { writable } from 'svelte/store';
+import { writable, get } from 'svelte/store';
 
 // Create writable stores for settings
 export const theme = writable('light');
@@ -11,6 +11,7 @@ export const backgroundColor = writable('#0d0d0d');
 export const backgroundGradient = writable('sunset');
 export const snapToGrid = writable(false);
 export const showButtons = writable(true);
+export const forceDebugOutlines = writable(false);
 
 // Load settings from Chrome storage
 export async function loadSettings() {
@@ -26,7 +27,8 @@ export async function loadSettings() {
     'backgroundColor',
     'backgroundGradient',
     'snapToGrid',
-    'showButtons'
+    'showButtons',
+    'forceDebugOutlines'
   ]);
 
   if (result.theme) theme.set(result.theme);
@@ -43,6 +45,7 @@ export async function loadSettings() {
   if (result.backgroundGradient) backgroundGradient.set(result.backgroundGradient);
   if (result.snapToGrid !== undefined) snapToGrid.set(result.snapToGrid);
   if (result.showButtons !== undefined) showButtons.set(result.showButtons);
+  if (result.forceDebugOutlines !== undefined) forceDebugOutlines.set(result.forceDebugOutlines);
 }
 
 // Save settings to Chrome storage
@@ -62,12 +65,12 @@ export async function saveSettings(settings) {
   if (settings.backgroundGradient !== undefined) backgroundGradient.set(settings.backgroundGradient);
   if (settings.snapToGrid !== undefined) snapToGrid.set(settings.snapToGrid);
   if (settings.showButtons !== undefined) showButtons.set(settings.showButtons);
+  if (settings.forceDebugOutlines !== undefined) forceDebugOutlines.set(settings.forceDebugOutlines);
 }
 
 // Toggle buttons visibility
 export async function toggleButtons() {
-  let current;
-  showButtons.subscribe(v => current = v)();
+  const current = get(showButtons);
   const newValue = !current;
   showButtons.set(newValue);
   if (typeof chrome !== 'undefined' && chrome.storage) {

@@ -1,6 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { updateWidget } from '../../../lib/stores/widgets.js';
+  import { fetchWithTimeout } from '../../../lib/utils/helpers.js';
   import WeatherSettingsModal from './WeatherSettingsModal.svelte';
 
   export let widget;
@@ -51,6 +52,7 @@
   let error = null;
   let refreshTimer;
   let showSettings = false;
+  let isRefreshing = false;
 
   let lastRefresh = widget.data.refreshMinutes;
 
@@ -81,7 +83,7 @@ function queryDevicePosition() {
   async function reverseLookup(lat, lon) {
     try {
       const url = `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&count=1&language=en&format=json`;
-      const response = await fetch(url);
+      const response = await fetchWithTimeout(url, {}, 10000);
       if (!response.ok) throw new Error('Reverse geocode failed');
       const json = await response.json();
       const place = json?.results?.[0];
@@ -205,6 +207,7 @@ async function fetchWeatherFor(coords) {
 
   async function refreshWeather({ forceLocation = false } = {}) {
     isLoading = true;
+    isRefreshing = true;
     error = null;
     try {
       const coords = await resolveCoordinates(forceLocation);
@@ -214,6 +217,10 @@ async function fetchWeatherFor(coords) {
       error = err.message || 'Unable to refresh weather data.';
     } finally {
       isLoading = false;
+      // Keep animation visible for at least 600ms
+      setTimeout(() => {
+        isRefreshing = false;
+      }, 600);
     }
   }
 
@@ -244,8 +251,12 @@ async function fetchWeatherFor(coords) {
     scheduleRefresh();
   }
 
-  function toggleSettings() {
+  export function openSettings() {
     showSettings = true;
+  }
+
+  export function refresh({ forceLocation = false } = {}) {
+    return refreshWeather({ forceLocation });
   }
 
   function handleSettingsCancel() {
@@ -317,23 +328,25 @@ async function fetchWeatherFor(coords) {
 
 <div class="weather-widget">
   <div class="widget-header-row">
-    <div class="location-summary">
-      <span class="location-chip">{locationLabel}</span>
-      <span class="timestamp">Updated {lastUpdatedDisplay}</span>
-    </div>
-    <div class="actions">
-      <button class="icon-btn" title="Refresh" on:click={() => refreshWeather()} disabled={isLoading}>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
-        </svg>
-      </button>
-      <button class="icon-btn" title="Weather settings" on:click={toggleSettings}>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h3a1.5 1.5 0 011.5 1.5v.75a2.25 2.25 0 01-2.25 2.25h-3A2.25 2.25 0 018.25 8.25V8a2 2 0 012-2zm0 12h3a1.5 1.5 0 001.5-1.5v-.75a2.25 2.25 0 00-2.25-2.25h-3A2.25 2.25 0 007.5 15.75V16a2 2 0 002 2z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
-        </svg>
-      </button>
+    <div class="meta-line">
+      <a
+        class="source-link"
+        href="https://open-meteo.com"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Open-Meteo</a>
+      <span aria-hidden="true" class="separator">•</span>
+      <span class="location-label">{locationLabel}</span>
+      <span aria-hidden="true" class="separator">•</span>
+      <span class="timestamp" title={widget.data.lastUpdated ? new Date(widget.data.lastUpdated).toLocaleString() : 'No data yet'}>
+        {#if isRefreshing}
+          <svg class="refresh-icon spinning" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.284m0 0V5.064m0 4.284L18.3 7.357A8.25 8.25 0 005.197 6.059" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.977 14.652H3.693m0 0v4.284m0-4.284L5.7 16.643A8.25 8.25 0 0018.803 17.94" />
+          </svg>
+        {/if}
+        Updated {lastUpdatedDisplay}
+      </span>
     </div>
   </div>
 
@@ -405,60 +418,64 @@ async function fetchWeatherFor(coords) {
     gap: 12px;
   }
 
-  .location-summary {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .location-chip {
+  .meta-line {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 18px;
-    background: rgba(0, 0, 0, 0.06);
-    font-size: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #2c3147;
     font-weight: 600;
-    color: #333;
+  }
+
+  .source-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(44, 49, 71, 0.4);
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .source-link:hover,
+  .source-link:focus-visible {
+    color: var(--accent-color, #4a90e2);
+    border-bottom-color: currentColor;
+  }
+
+  .separator {
+    color: rgba(44, 49, 71, 0.4);
+  }
+
+  .location-label {
+    font-weight: 600;
+    color: #1e2338;
   }
 
   .timestamp {
-    font-size: 11px;
-    color: #777;
-  }
-
-  .actions {
-    display: flex;
-    gap: 6px;
-  }
-
-  .icon-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(0, 0, 0, 0.08);
-    color: #333;
     display: flex;
     align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.2s, opacity 0.2s;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #5a6075;
   }
 
-  .icon-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
+  .refresh-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--accent-color);
   }
 
-  .icon-btn svg {
-    width: 18px;
-    height: 18px;
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
 
-  .icon-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
+  .spinning {
+    animation: spin 0.6s linear infinite;
   }
 
   .current-weather {
@@ -487,7 +504,7 @@ async function fetchWeatherFor(coords) {
   .forecast-card {
     background: rgba(0, 0, 0, 0.04);
     border-radius: 12px;
-    padding: 14px;
+    padding: 14px 14px 10px 14px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -578,18 +595,24 @@ async function fetchWeatherFor(coords) {
     font-size: 12px;
   }
 
-  :global(body[data-theme="dark"]) .location-chip {
-    background: rgba(255, 255, 255, 0.08);
-    color: #eee;
+  :global(body[data-theme="dark"]) .meta-line {
+    color: rgba(230, 234, 255, 0.9);
+  }
+
+  :global(body[data-theme="dark"]) .source-link {
+    border-bottom-color: rgba(230, 234, 255, 0.35);
+  }
+
+  :global(body[data-theme="dark"]) .separator {
+    color: rgba(160, 170, 210, 0.38);
+  }
+
+  :global(body[data-theme="dark"]) .location-label {
+    color: rgba(245, 248, 255, 0.95);
   }
 
   :global(body[data-theme="dark"]) .timestamp {
-    color: #999;
-  }
-
-  :global(body[data-theme="dark"]) .icon-btn {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ddd;
+    color: rgba(195, 202, 230, 0.75);
   }
 
   :global(body[data-theme="dark"]) .current-weather {
@@ -624,18 +647,24 @@ async function fetchWeatherFor(coords) {
     color: #e0e0e0;
   }
 
-  :global(body[data-theme="glass"]) .location-chip {
-    background: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.95);
+  :global(body[data-theme="glass"]) .meta-line {
+    color: rgba(245, 248, 255, 0.92);
+  }
+
+  :global(body[data-theme="glass"]) .source-link {
+    border-bottom-color: rgba(245, 248, 255, 0.35);
+  }
+
+  :global(body[data-theme="glass"]) .separator {
+    color: rgba(215, 220, 255, 0.4);
+  }
+
+  :global(body[data-theme="glass"]) .location-label {
+    color: rgba(255, 255, 255, 0.98);
   }
 
   :global(body[data-theme="glass"]) .timestamp {
-    color: rgba(255, 255, 255, 0.75);
-  }
-
-  :global(body[data-theme="glass"]) .icon-btn {
-    background: rgba(255, 255, 255, 0.25);
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(215, 222, 255, 0.76);
   }
 
   :global(body[data-theme="glass"]) .current-weather {

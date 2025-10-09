@@ -12,10 +12,62 @@
   let currentIndex = 0;
   let isPlaying = true;
   let slideshowTimer = null;
+  let lightboxOpen = false;
+  let lightboxPhoto = null;
 
   $: mode = widget.data.slideshowMode ? 'slideshow' : 'grid';
   $: hasPhotos = widget.data.photos.length > 0;
   $: showSlideshow = hasPhotos && widget.data.slideshowMode;
+  $: hideFrame = !!widget.data.hideFrame;
+  const MINIMUM_SLIDESHOW_HEIGHT = 220;
+  $: slideshowHeight = hideFrame && showSlideshow
+    ? Math.max(MINIMUM_SLIDESHOW_HEIGHT, widget?.height ?? MINIMUM_SLIDESHOW_HEIGHT)
+    : null;
+  $: slideshowStyle = slideshowHeight
+    ? `min-height: ${slideshowHeight}px; height: ${slideshowHeight}px;`
+    : '';
+
+  function openLightbox(photo) {
+    lightboxPhoto = photo;
+    lightboxOpen = true;
+  }
+
+  function closeLightbox() {
+    lightboxOpen = false;
+    lightboxPhoto = null;
+  }
+
+  function handleLightboxBackdropClick(e) {
+    if (e.target === e.currentTarget) {
+      closeLightbox();
+    }
+  }
+
+  function lightboxPrevious() {
+    const currentPhotoIndex = widget.data.photos.findIndex(p => p.id === lightboxPhoto.id);
+    const prevIndex = (currentPhotoIndex - 1 + widget.data.photos.length) % widget.data.photos.length;
+    lightboxPhoto = widget.data.photos[prevIndex];
+  }
+
+  function lightboxNext() {
+    const currentPhotoIndex = widget.data.photos.findIndex(p => p.id === lightboxPhoto.id);
+    const nextIndex = (currentPhotoIndex + 1) % widget.data.photos.length;
+    lightboxPhoto = widget.data.photos[nextIndex];
+  }
+
+  function handleLightboxKeydown(e) {
+    if (!lightboxOpen) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      lightboxPrevious();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      lightboxNext();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeLightbox();
+    }
+  }
 
   function startSlideshow() {
     if (slideshowTimer) clearInterval(slideshowTimer);
@@ -91,13 +143,17 @@
       <p class="photo-empty-hint">Use the + button in the header to add photos</p>
     </div>
   {:else if showSlideshow}
-    <div class="photo-slideshow">
+    <div class="photo-slideshow" style={slideshowStyle}>
       <div class="photo-slides">
         {#each widget.data.photos as photo, index (photo.id)}
           <div
             class="photo-slide"
             class:active={index === currentIndex}
             style="background-image: url({photo.url})"
+            on:click={() => openLightbox(photo)}
+            role="button"
+            tabindex="0"
+            on:keydown={(e) => e.key === 'Enter' && openLightbox(photo)}
           />
         {/each}
       </div>
@@ -134,10 +190,17 @@
     <div class="photo-grid">
       {#each widget.data.photos as photo (photo.id)}
         <div class="photo-grid-item">
-          <img src={photo.url} alt="Photo" />
+          <img
+            src={photo.url}
+            alt="Photo"
+            on:click={() => openLightbox(photo)}
+            role="button"
+            tabindex="0"
+            on:keydown={(e) => e.key === 'Enter' && openLightbox(photo)}
+          />
           <button
             class="photo-delete-btn"
-            on:click={() => deletePhoto(photo.id)}
+            on:click|stopPropagation={() => deletePhoto(photo.id)}
           >
             ×
           </button>
@@ -146,6 +209,40 @@
     </div>
   {/if}
 </div>
+
+<svelte:window on:keydown={handleLightboxKeydown} />
+
+{#if lightboxOpen && lightboxPhoto}
+  <div class="lightbox" on:click={handleLightboxBackdropClick}>
+    <button class="lightbox-close" on:click={closeLightbox} aria-label="Close lightbox">
+      ×
+    </button>
+
+    {#if widget.data.photos.length > 1}
+      <button class="lightbox-nav lightbox-prev" on:click={lightboxPrevious} aria-label="Previous image">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+      </button>
+
+      <button class="lightbox-nav lightbox-next" on:click={lightboxNext} aria-label="Next image">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      </button>
+    {/if}
+
+    <div class="lightbox-image-container">
+      <img src={lightboxPhoto.url} alt="Photo" class="lightbox-image" />
+    </div>
+
+    {#if widget.data.photos.length > 1}
+      <div class="lightbox-counter">
+        {widget.data.photos.findIndex(p => p.id === lightboxPhoto.id) + 1} / {widget.data.photos.length}
+      </div>
+    {/if}
+  </div>
+{/if}
 
 <style>
   .photo-widget {
@@ -199,6 +296,12 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .photo-grid-item img:hover {
+    transform: scale(1.05);
   }
 
   .photo-delete-btn {
@@ -256,6 +359,7 @@
     opacity: 1;
     z-index: 1;
     pointer-events: auto;
+    cursor: pointer;
   }
 
   .slideshow-controls {
@@ -304,6 +408,15 @@
     background: color-mix(in srgb, var(--accent-color) 80%, white);
   }
 
+  :global(.widget.hide-frame) .photo-widget {
+    align-self: stretch;
+    width: 100%;
+  }
+
+  :global(.widget.hide-frame) .photo-slideshow {
+    width: 100%;
+  }
+
   .slideshow-indicator {
     position: absolute;
     top: 15px;
@@ -340,5 +453,140 @@
 
   :global(body[data-theme="glass"]) .photo-empty-hint {
     color: rgba(255, 255, 255, 0.4);
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(20px);
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .lightbox-image-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 85vw;
+    max-height: 85vh;
+    animation: zoomIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .lightbox-image {
+    max-width: 100%;
+    max-height: 85vh;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6);
+    user-select: none;
+  }
+
+  @keyframes zoomIn {
+    from {
+      transform: scale(0.85);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    width: 56px;
+    height: 56px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    color: #fff;
+    font-size: 36px;
+    font-weight: 300;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    backdrop-filter: blur(10px);
+    z-index: 10001;
+  }
+
+  .lightbox-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: scale(1.1) rotate(90deg);
+  }
+
+  .lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 60px;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    backdrop-filter: blur(10px);
+    z-index: 10001;
+  }
+
+  .lightbox-nav svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .lightbox-nav:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-50%) scale(1.1);
+  }
+
+  .lightbox-prev {
+    left: 30px;
+  }
+
+  .lightbox-next {
+    right: 30px;
+  }
+
+  .lightbox-counter {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    z-index: 10001;
   }
 </style>

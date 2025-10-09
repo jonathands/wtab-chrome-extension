@@ -90,6 +90,6 @@ export function getFontFamily(fontKey) {
 }
 
 export function preloadCommonFonts() {
-  const commonFonts = ['inter', 'roboto', 'open-sans', 'lora'];
+  const commonFonts = ['inter', 'roboto', 'open-sans', 'poppins'];
   commonFonts.forEach(loadGoogleFont);
 }

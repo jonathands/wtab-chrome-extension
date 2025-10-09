@@ -149,7 +149,7 @@
         <div class="add-widget-text-title">{item.title}</div>
         <div class="add-widget-text-desc">{item.desc}</div>
       </div>
-      <span class="widget-number">{index + 1}</span>
+      <span class="widget-number">{index === 9 ? 'Q' : index + 1}</span>
     </div>
   {/each}
 </div>

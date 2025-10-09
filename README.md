@@ -1,5 +1,7 @@
 # wTab — Widget Based New Tab Chrome Extension 
 
+<img width="1910" height="857" alt="image" src="https://github.com/user-attachments/assets/7fffd1d0-ff51-48b8-87eb-6034eb398d76" />
+
 wTab is a Chrome new tab extension that brings a touch of the good old iGoogle inspiration to your start page. 10 drop in the widgets you care about—notes, todos, bookmarks, photos, weather, exchange rates, and more—and build a dashboard that meets you where your needs, simplified UI with shortcuts and customization settings with 3 themes.
 
 ## Highlights

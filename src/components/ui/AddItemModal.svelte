@@ -164,10 +164,13 @@
             {#if isDragging}
               Drop images here
             {:else}
-              Drag & drop or click to upload
+              Click to select photos
             {/if}
           </div>
-          <div class="drop-zone-hint">Max 1MB per image • Multiple files supported</div>
+          <div class="drop-zone-hint">
+            <strong>Select multiple files at once!</strong><br>
+            Drag & drop supported • Max 1MB per image
+          </div>
         </div>
 
         <input
